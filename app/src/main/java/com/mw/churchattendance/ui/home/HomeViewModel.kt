@@ -33,30 +33,26 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun checkInChild(child: Child) {
+    fun checkInChild(data: ChildWithParent) {
         viewModelScope.launch {
             val attendance = Attendance(
-                childTagId = child.wristbandId,
-                childName = child.name,
-                className = child.childClass,
+                childTagId = data.child.wristbandId,
+                childName = data.child.name,
+                className = data.child.childClass,
                 checkInTime = System.currentTimeMillis()
             )
             repository.saveAttendance(attendance)
 
-            // Update the current scanned child with new check-in info
-            val current = _scannedChild.value
-            if (current != null) {
-                val updatedChild = child.copy(
-                    isCheckedIn = true,
-                    lastCheckIn = attendance.checkInTime
-                )
+            val updatedChild = data.child.copy(
+                isCheckedIn = true,
+                lastCheckIn = attendance.checkInTime
+            )
+            repository.updateChild(updatedChild)
 
-                repository.updateChild(updatedChild) // <-- Add this to persist to DB
-
-                _scannedChild.value = current.copy(child = updatedChild)
-            }
+            _scannedChild.value = data.copy(child = updatedChild)
         }
     }
+
 
     val lastCheckInText = scannedChild.map { childWithParent ->
         childWithParent?.child?.lastCheckIn?.let {
@@ -90,11 +86,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun performCheckout(child: Child) {
+    fun performCheckout(data: ChildWithParent) {
         viewModelScope.launch {
-            val updated = child.copy(isCheckedIn = false)
-            repository.updateChild(updated)
-            _scannedChild.value = null
+            val updatedChild = data.child.copy(isCheckedIn = false)
+            repository.updateChild(updatedChild)
+
+            _scannedChild.value = data.copy(child = updatedChild)
         }
     }
 
@@ -108,7 +105,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun setScannedChild(childWithParent: ChildWithParent) {
+    fun setScannedChild(childWithParent: ChildWithParent?) {
         _scannedChild.value = childWithParent
     }
 }

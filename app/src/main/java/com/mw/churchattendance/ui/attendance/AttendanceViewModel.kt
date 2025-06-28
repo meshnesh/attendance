@@ -15,7 +15,15 @@ class AttendanceViewModel @Inject constructor(
     private val repository: TagRepository
 ) : ViewModel() {
 
+//    val todaysAttendance: StateFlow<List<Attendance>> =
+//        repository.getTodaysAttendance()
+//            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val todaysAttendance: StateFlow<List<Attendance>> =
         repository.getTodaysAttendance()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val pastAttendance: StateFlow<List<Attendance>> =
+        repository.getPastAttendance()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }

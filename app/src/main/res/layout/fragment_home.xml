@@ -2,10 +2,18 @@
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <data>
+
+        <import type="android.view.View" />
+
+        <variable
+            name="viewModel"
+            type="com.mw.churchattendance.ui.home.HomeViewModel" />
+    </data>
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fitsSystemWindows="true">
+        android:layout_height="match_parent">
 
         <!-- Header Card -->
         <com.google.android.material.card.MaterialCardView
@@ -370,7 +378,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:text="@string/r_kids"
+                        android:text="@string/attendance_list"
                         android:textAppearance="?textAppearanceBody2"
                         app:layout_constrainedHeight="true"
                         app:layout_constraintTop_toBottomOf="@id/ic_list" />
@@ -390,14 +398,7 @@
 <!--    xmlns:app="http://schemas.android.com/apk/res-auto"-->
 <!--    xmlns:tools="http://schemas.android.com/tools">-->
 
-<!--    <data>-->
 
-<!--        <import type="android.view.View" />-->
-
-<!--        <variable-->
-<!--            name="viewModel"-->
-<!--            type="com.mw.churchattendance.ui.home.HomeViewModel" />-->
-<!--    </data>-->
 
 <!--    <androidx.constraintlayout.widget.ConstraintLayout-->
 <!--        android:layout_width="match_parent"-->

@@ -30,4 +30,7 @@
     <string name="r_kids">R-Kids</string>
     <string name="members">Members</string>
     <string name="assemblies">Assemblies</string>
+    <string name="today_s_attendance">Today\'s Attendance</string>
+    <string name="past_attendance">Past Attendance</string>
+    <string name="cancel">Cancel</string>
 </resources>

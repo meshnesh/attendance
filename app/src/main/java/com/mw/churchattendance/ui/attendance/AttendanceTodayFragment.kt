@@ -1,0 +1,66 @@
+package com.mw.churchattendance.ui.attendance
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.databinding.DataBindingUtil
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import com.mw.churchattendance.R
+import com.mw.churchattendance.R.dimen
+import com.mw.churchattendance.base.BaseFragment
+import com.mw.churchattendance.databinding.FragmentTodayAttendanceBinding
+import com.mw.churchattendance.util.recyclerview.GridSpacingItemDecoration
+import com.mw.churchattendance.util.recyclerview.RecyclerViewClickListener
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import kotlin.getValue
+
+@AndroidEntryPoint
+class AttendanceTodayFragment: BaseFragment(), RecyclerViewClickListener {
+
+    lateinit var binding: FragmentTodayAttendanceBinding
+    private val viewModel: AttendanceViewModel by viewModels()
+    private val attendanceAdapter by lazy { AttendanceAdapter(this) }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        super.onCreateView(inflater, container, savedInstanceState)
+
+        binding = DataBindingUtil.inflate(inflater, R.layout.fragment_today_attendance, container, false)
+
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.attendanceList.apply {
+            adapter = attendanceAdapter
+            layoutManager = GridLayoutManager(requireContext(), 2)
+            setHasFixedSize(true)
+            addItemDecoration(
+                GridSpacingItemDecoration(
+                    requireContext(),
+                    spanCount = 2,
+                    spacing = dimen.keyline_4,
+                    includeEdge = true,
+                    headerNum = 0
+                )
+            )
+        }
+
+        lifecycleScope.launch {
+            viewModel.todaysAttendance.collect { list ->
+                attendanceAdapter.updateAttendance(list)
+            }
+        }
+    }
+
+    override fun onClick(data: Any?) {
+        TODO("Not yet implemented")
+    }
+}

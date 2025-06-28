@@ -123,4 +123,8 @@
         </item>
     </style>
 
+    <style name="mwTheme.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
+
+    <style name="mwTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light" />
+
 </resources>

@@ -1,8 +1,13 @@
 package com.mw.churchattendance.base
 
+import android.os.Bundle
 import android.text.Spannable
 import android.view.Gravity
+import android.view.View
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import com.mw.churchattendance.R
 import com.mw.churchattendance.util.messageDialog
@@ -55,5 +60,15 @@ abstract class BaseFragment: Fragment() {
             }
             cancelable = false
         }.show()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val statusBarInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            v.updatePadding(top = statusBarInsets.top)
+            insets
+        }
     }
 }

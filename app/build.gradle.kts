@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.ksp)
     alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.hilt)
+    id("kotlin-parcelize")
 }
 
 android {
@@ -59,6 +60,7 @@ dependencies {
 //    implementation(libs.timber)
 
     implementation(libs.lottie)
+    implementation(libs.viewpager2)
 
     ksp(libs.hilt.compiler)
     ksp(libs.room.ksp)

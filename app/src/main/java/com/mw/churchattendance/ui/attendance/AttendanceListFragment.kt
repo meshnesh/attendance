@@ -50,9 +50,21 @@ class AttendanceListFragment : BaseFragment(), RecyclerViewClickListener {
             )
         }
 
+//        lifecycleScope.launch {
+//            viewModel.todaysAttendance.collect { list ->
+//                Log.d("AttendanceFragment", "Collected list: ${list.size}")
+//                attendanceAdapter.updateAttendance(list)
+//            }
+//        }
+
         lifecycleScope.launch {
             viewModel.todaysAttendance.collect { list ->
-                Log.d("AttendanceFragment", "Collected list: ${list.size}")
+                attendanceAdapter.updateAttendance(list)
+            }
+        }
+
+        lifecycleScope.launch {
+            viewModel.pastAttendance.collect { list ->
                 attendanceAdapter.updateAttendance(list)
             }
         }

@@ -13,6 +13,7 @@ hilt = "2.51.1"
 hiltCompiler = "2.51.1"
 #timber = "5.0.1"
 lottie = "6.3.0" # or latest
+viewpager2 = "1.1.0"
 
 
 [libraries]
@@ -28,6 +29,7 @@ androidx-navigation-ui = { module = "androidx.navigation:navigation-ui-ktx", ver
 
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hiltCompiler" }
+viewpager2 = { group = "androidx.viewpager2", name = "viewpager2", version.ref = "viewpager2" }
 
 #persistance
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
