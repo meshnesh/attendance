@@ -41,7 +41,7 @@ class AttendancePastFragment : BaseFragment(), RecyclerViewClickListener {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.attendanceList.apply {
             adapter = attendanceAdapter
-            layoutManager = GridLayoutManager(requireContext(), 2)
+            layoutManager = GridLayoutManager(requireContext(), 1)
             setHasFixedSize(true)
             addItemDecoration(
                 GridSpacingItemDecoration(
@@ -56,13 +56,12 @@ class AttendancePastFragment : BaseFragment(), RecyclerViewClickListener {
 
         lifecycleScope.launch {
             viewModel.pastAttendance.collect { list ->
-                Log.d("AttendanceFragment", "Collected list: ${list.size}")
                 attendanceAdapter.updateAttendance(list)
             }
         }
     }
 
     override fun onClick(data: Any?) {
-        TODO("Not yet implemented")
+        Log.d("","Clicked a card")
     }
 }

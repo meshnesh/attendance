@@ -1,12 +1,14 @@
 package com.mw.churchattendance.ui.checkin
 
 import android.os.Bundle
+import android.text.SpannableString
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.activityViewModels
+import androidx.navigation.fragment.findNavController
 import com.mw.churchattendance.R
 import com.mw.churchattendance.base.BaseBottomSheetDialogFragment
 import com.mw.churchattendance.data.local.entity.ChildWithParent
@@ -64,18 +66,37 @@ class ChildCheckInBottomSheetFragment : BaseBottomSheetDialogFragment() {
         if (childData.child.isCheckedIn) {
             binding.btnCheckin.text = getString(R.string.check_out)
             binding.btnCheckin.setOnClickListener {
-                viewModel.performCheckout(
-                    ChildWithParent(child = childData.child, parent = childData.parent)
-                )
-                dismiss()
+
+                showStyledMessageDialog(
+                    "Confirm",
+                    SpannableString("Are you sure you want Check Out  ${childData.child.name}"),
+                    null,
+                    resources.getString(R.string.yes_confirm),
+                    resources.getString(R.string.no_cancel)
+                ) {
+                    viewModel.performCheckout(
+                        ChildWithParent(child = childData.child, parent = childData.parent)
+                    )
+                    dismiss()
+                }
+
             }
         } else {
             binding.btnCheckin.text = getString(R.string.check_in)
             binding.btnCheckin.setOnClickListener {
-                viewModel.checkInChild(
-                    ChildWithParent(child = childData.child, parent = childData.parent)
-                )
-                dismiss()
+
+                showStyledMessageDialog(
+                    "Confirm",
+                    SpannableString("Are you sure you want Check In ${childData.child.name}"),
+                    null,
+                    resources.getString(R.string.yes_confirm),
+                    resources.getString(R.string.no_cancel)
+                ) {
+                    viewModel.checkInChild(
+                        ChildWithParent(child = childData.child, parent = childData.parent)
+                    )
+                    dismiss()
+                }
             }
         }
     }
