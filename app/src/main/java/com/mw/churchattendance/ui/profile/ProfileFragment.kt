@@ -3,7 +3,6 @@ package com.mw.churchattendance.ui.profile
 import android.app.DatePickerDialog
 import android.os.Bundle
 import android.text.SpannableString
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,28 +10,29 @@ import android.widget.Toast
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.chip.Chip
 import com.mw.churchattendance.R
 import com.mw.churchattendance.base.BaseFragment
-import com.mw.churchattendance.data.local.entity.child.Child
-import com.mw.churchattendance.data.local.entity.parent.Parent
-import com.mw.churchattendance.data.model.ScanningTarget
+import com.mw.churchattendance.data.model.Child
+import com.mw.churchattendance.data.model.Parent
 import com.mw.churchattendance.databinding.FragmentAddChildBinding
 import com.mw.churchattendance.ui.taglist.TagViewModel
-import com.mw.churchattendance.util.NfcTagScannedListener
 import com.mw.churchattendance.util.UtilsMethods
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+/**
+ * Registers people, not hardware. A family has no fob or wristband of their own — those are
+ * handed out at the desk each session and returned before they go home.
+ */
 @AndroidEntryPoint
-class ProfileFragment : BaseFragment(), NfcTagScannedListener {
+class ProfileFragment : BaseFragment() {
 
     lateinit var binding: FragmentAddChildBinding
-    private var scanningFor: ScanningTarget? = null
-    private var childWristbandId: String? = null
-    private var parentFobId: String? = null
     private var selectedDob: Long? = null
+    private val pendingChildren = mutableListOf<Child>()
 
     private val viewModel: TagViewModel by viewModels()
 
@@ -41,93 +41,94 @@ class ProfileFragment : BaseFragment(), NfcTagScannedListener {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        super.onCreateView(inflater, container, savedInstanceState)
-
         binding = DataBindingUtil.inflate(inflater, R.layout.fragment_add_child, container, false)
-
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.tvDob.setOnClickListener {
-            showDatePicker()
-        }
+        binding.tvDob.setOnClickListener { showDatePicker() }
 
-        binding.tvWristbandTag.setOnClickListener {
-            scanningFor = ScanningTarget.WRISTBAND
-            Toast.makeText(requireContext(), "Ready to scan wristband", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.tvFobTag.setOnClickListener {
-            scanningFor = ScanningTarget.FOB
-            Toast.makeText(requireContext(), "Ready to scan parent fob", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.btnSave.setOnClickListener {
-            val childName = binding.etChildName.text.toString()
-            val dob = selectedDob ?: return@setOnClickListener
-            val childClass = binding.etChildClass.text.toString()
-            val parentName = binding.etParentName.text.toString()
-            val parentPhone = binding.etParentPhone.text.toString()
-
-            if (childName.isBlank() || childClass.isBlank() || parentName.isBlank() || parentPhone.isBlank() || childWristbandId == null || parentFobId == null
-            ) {
-                Toast.makeText(requireContext(), "All fields are required", Toast.LENGTH_SHORT)
-                    .show()
-                return@setOnClickListener
+        binding.btnAddChild.setOnClickListener {
+            stageCurrentChild()?.let { child ->
+                pendingChildren += child
+                addChildChip(child)
+                clearChildFields()
             }
-
-            val child = Child(
-                wristbandId = childWristbandId!!,
-                name = childName,
-                dob = dob.toLong(),
-                childClass = childClass,
-                parentFobId = parentFobId!!
-            )
-
-            val parent = Parent(
-                fobId = parentFobId!!,
-                name = parentName,
-                phone = parentPhone
-            )
-
-            viewModel.saveProfile(child, parent)
-
-            showSuccessDialog(
-                SpannableString("${child.name} Saved Successfully"),
-                getString(R.string.dialog_success), true,
-                callback = {
-                    dialog?.dismiss()
-                    findNavController().navigateUp()
-                }
-            )
-            Log.d(
-                "TAG_DEBUG",
-                "Collected Child details: $child and this is the parents details $parent"
-            )
         }
+
+        binding.btnSave.setOnClickListener { save() }
     }
 
-    override fun onNfcTagScanned(tagId: String) {
-        when (scanningFor) {
-            ScanningTarget.WRISTBAND -> {
-                childWristbandId = tagId
-                binding.tvWristbandTag.text = "Child Wristband: $tagId"
-            }
+    /** Pulls the child fields into a Child, or null with a toast if something is missing. */
+    private fun stageCurrentChild(): Child? {
+        val name = binding.etChildName.text.toString().trim()
+        val childClass = binding.etChildClass.text.toString().trim()
+        val dob = selectedDob
 
-            ScanningTarget.FOB -> {
-                parentFobId = tagId
-                binding.tvFobTag.text = "Parent Fob: $tagId"
-            }
+        if (name.isBlank() || dob == null || childClass.isBlank()) {
+            Toast.makeText(
+                requireContext(),
+                "Child name, date of birth and class are required",
+                Toast.LENGTH_SHORT
+            ).show()
+            return null
+        }
+        return Child(name = name, dob = dob, childClass = childClass, parentId = "")
+    }
 
-            null -> {
-                Toast.makeText(
-                    requireContext(),
-                    "Please select wristband or fob first",
-                    Toast.LENGTH_SHORT
-                ).show()
+    private fun addChildChip(child: Child) {
+        val chip = Chip(requireContext()).apply {
+            text = "${child.name} · ${child.childClass}"
+            isCloseIconVisible = true
+            setOnCloseIconClickListener {
+                pendingChildren.remove(child)
+                binding.chipsChildren.removeView(this)
+            }
+        }
+        binding.chipsChildren.addView(chip)
+    }
+
+    private fun clearChildFields() {
+        binding.etChildName.setText("")
+        binding.etChildClass.setText("")
+        binding.tvDob.setText(R.string.select_date_of_birth)
+        selectedDob = null
+    }
+
+    private fun save() {
+        val parentName = binding.etParentName.text.toString().trim()
+        val parentPhone = binding.etParentPhone.text.toString().trim()
+
+        if (parentName.isBlank() || parentPhone.isBlank()) {
+            Toast.makeText(requireContext(), "Parent name and phone are required", Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+
+        // Whatever is still in the form counts as the last child.
+        val children = pendingChildren.toMutableList()
+        if (binding.etChildName.text.toString().isNotBlank()) {
+            stageCurrentChild()?.let { children += it } ?: return
+        }
+        if (children.isEmpty()) {
+            Toast.makeText(requireContext(), "Add at least one child", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val parent = Parent(name = parentName, phone = parentPhone)
+        viewModel.registerFamily(parent, children) {
+            showSuccessDialog(
+                SpannableString(
+                    "$parentName registered with ${children.size} child(ren). " +
+                        "Hand out tags when they check in."
+                ),
+                getString(R.string.dialog_success),
+                true
+            ) {
+                dialog?.dismiss()
+                findNavController().navigateUp()
             }
         }
     }
@@ -141,13 +142,9 @@ class ProfileFragment : BaseFragment(), NfcTagScannedListener {
                 calendar.set(year, month, dayOfMonth)
                 selectedDob = calendar.timeInMillis
 
-                val formattedDate = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+                binding.tvDob.text = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
                     .format(calendar.time)
-                binding.tvDob.text = formattedDate
-
-                // Auto-fill child class
-                val childClass = UtilsMethods.getClassNameFromDob(selectedDob!!)
-                binding.etChildClass.setText(childClass)
+                binding.etChildClass.setText(UtilsMethods.getClassNameFromDob(selectedDob!!))
             },
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),

@@ -12,6 +12,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.ContextCompat
 import androidx.databinding.BindingAdapter
+import com.mw.churchattendance.R
+import com.mw.churchattendance.data.model.Attendance
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -112,5 +114,43 @@ fun TextView.setFormattedTimestamp(timestamp: Long?) {
         text = "Last Checked In: ${sdf.format(Date(timestamp))}"
     } else {
         text = "Last Checked In: Never"
+    }
+}
+
+@BindingAdapter("checkInTime")
+fun TextView.setCheckInTime(timestamp: Long?) {
+    text = if (timestamp != null && timestamp > 0) {
+        "In: ${SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(timestamp))}"
+    } else {
+        "In: —"
+    }
+}
+
+/**
+ * Which pooled tags this child happened to be given that day. Shown for the record only —
+ * the tags themselves went back on the shelf at check-out.
+ */
+@BindingAdapter("tagsUsed")
+fun TextView.setTagsUsed(attendance: Attendance?) {
+    if (attendance == null) {
+        text = ""
+        return
+    }
+    val parts = buildList {
+        attendance.wristbandId?.let { add("band ·${it.takeLast(6)}") }
+        attendance.fobId?.let { add("fob ·${it.takeLast(6)}") }
+    }
+    text = if (parts.isEmpty()) "" else parts.joinToString(" · ")
+}
+
+@BindingAdapter("attendanceStatus")
+fun TextView.setAttendanceStatus(attendance: Attendance?) {
+    val checkedOut = attendance?.checkOutTime
+    if (checkedOut != null) {
+        text = "Collected ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(checkedOut))}"
+        setTextColor(ContextCompat.getColor(context, R.color.label_text))
+    } else {
+        text = context.getString(R.string.present_today)
+        setTextColor(ContextCompat.getColor(context, R.color.status_green))
     }
 }

@@ -5,7 +5,7 @@
     <data>
         <variable
             name="attendance"
-            type="com.mw.churchattendance.data.local.entity.attendance.Attendance" />
+            type="com.mw.churchattendance.data.model.Attendance" />
     </data>
 
     <com.google.android.material.card.MaterialCardView
@@ -64,7 +64,7 @@
                 android:id="@+id/tvParentName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text='Jane'
+                android:text='@{"Parent: " + attendance.parentName}'
                 android:layout_marginStart="@dimen/margin_padding_size_xxlarge"
                 android:textColor="#6B7280"
                 app:layout_constraintTop_toBottomOf="@+id/imgAvatar"
@@ -88,7 +88,7 @@
                 android:id="@+id/tvLastCheckIn"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                app:formattedTimestamp="@{attendance.checkInTime}"
+                app:checkInTime="@{attendance.checkInTime}"
                 android:layout_marginStart="@dimen/margin_padding_size_xxlarge"
                 android:textColor="#6B7280"
                 app:layout_constraintTop_toBottomOf="@+id/tvClass"
@@ -120,20 +120,22 @@
                 app:layout_constraintTop_toBottomOf="@+id/dottedLine">
 
                 <TextView
-                    android:id="@+id/tvAttendance"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Todays Attendance"
-                    android:textColor="@color/colorPantone9C" />
-
-                <Button
-                    android:id="@+id/btnCancel"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_marginStart="@dimen/margin_padding_size_xxlarge"
+                    android:id="@+id/tvTags"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Present" />
+                    android:textSize="12sp"
+                    app:tagsUsed="@{attendance}"
+                    android:textColor="@color/colorPantone9C" />
+
+                <TextView
+                    android:id="@+id/tvAttendanceStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/margin_padding_size_medium"
+                    android:textStyle="bold"
+                    android:textSize="13sp"
+                    app:attendanceStatus="@{attendance}" />
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>

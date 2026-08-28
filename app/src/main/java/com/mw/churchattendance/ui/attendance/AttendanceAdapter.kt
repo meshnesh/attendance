@@ -2,7 +2,7 @@ package com.mw.churchattendance.ui.attendance
 
 import android.annotation.SuppressLint
 import com.mw.churchattendance.R
-import com.mw.churchattendance.data.local.entity.attendance.Attendance
+import com.mw.churchattendance.data.model.Attendance
 import com.mw.churchattendance.databinding.ItemAttendanceBinding
 import com.mw.churchattendance.util.recyclerview.DataBoundAdapter
 import com.mw.churchattendance.util.recyclerview.DataBoundViewHolder
@@ -33,5 +33,4 @@ class AttendanceAdapter(
         items = favorites
         notifyDataSetChanged()
     }
-
 }

@@ -62,6 +62,26 @@ abstract class BaseFragment: Fragment() {
         }.show()
     }
 
+    fun showStyledMessageDialog(
+        titleText: String,
+        messageText: Spannable,
+        icon: Int? = null,
+        positiveText: String,
+        negativeText: String,
+        callback: () -> Unit
+    ) {
+        if (dialog != null) dialog?.dismiss()
+
+        dialog = messageDialog {
+            cancelable = false
+            if (icon != null) drawableIcon = icon
+            updateDialog(titleText, messageText, positiveText, negativeText)
+            positiveButtonClickListener { callback() }
+            negativeButtonClickListener { this.dialog?.dismiss() }
+        }
+        dialog?.show()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 

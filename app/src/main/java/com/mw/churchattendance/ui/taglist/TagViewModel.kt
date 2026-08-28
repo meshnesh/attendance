@@ -2,62 +2,48 @@ package com.mw.churchattendance.ui.taglist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mw.churchattendance.data.local.entity.ChildWithParent
-import com.mw.churchattendance.data.local.entity.child.Child
-import com.mw.churchattendance.data.local.entity.parent.Parent
-import com.mw.churchattendance.data.local.entity.tags.NfcTag
+import com.mw.churchattendance.data.model.Child
+import com.mw.churchattendance.data.model.Parent
+import com.mw.churchattendance.data.model.CheckOutResult
+import com.mw.churchattendance.data.model.TagPoolItem
 import com.mw.churchattendance.data.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * The tag pool: the church's shelf of wristbands and fobs, and who currently has each one.
+ */
 @HiltViewModel
 class TagViewModel @Inject constructor(
     private val repository: TagRepository
 ) : ViewModel() {
 
-    private val _allTags = MutableStateFlow<List<NfcTag>>(emptyList())
-    val allTags = _allTags.asStateFlow()
+    val pool: StateFlow<List<TagPoolItem>> = repository.tagPool
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val _scannedChild = MutableStateFlow<ChildWithParent?>(null)
-    val scannedChild = _scannedChild.asStateFlow()
+    val outCount: StateFlow<Int> = repository.tagPool
+        .map { items -> items.count { !it.isAvailable } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    init {
-        viewModelScope.launch {
-            repository.allTags.collect {
-                _allTags.value = it
-            }
-        }
+    val availableCount: StateFlow<Int> = repository.tagPool
+        .map { items -> items.count { it.isAvailable } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun returnTag(tagId: String, onResult: (CheckOutResult) -> Unit) {
+        viewModelScope.launch { onResult(repository.returnTag(tagId)) }
     }
 
-    fun insertTag(tag: NfcTag) = viewModelScope.launch {
-        repository.insert(tag)
+    /** End of day sweep — every tag still out comes back to the shelf. */
+    fun releaseAll(onResult: (Int) -> Unit) {
+        viewModelScope.launch { onResult(repository.releaseAllTags()) }
     }
 
-    fun updateTag(tag: NfcTag) = viewModelScope.launch {
-        repository.update(tag)
-    }
-
-    fun getTagById(tagId: String, onResult: (NfcTag?) -> Unit) {
-        viewModelScope.launch {
-            val tag = repository.getByTagId(tagId)
-            onResult(tag)
-        }
-    }
-
-    fun saveProfile(child: Child, parent: Parent) {
-        viewModelScope.launch {
-            repository.insertParent(parent)
-            repository.insertChild(child)
-        }
-    }
-
-    fun getChildWithParent(tagId: String, callback: (ChildWithParent?) -> Unit) {
-        viewModelScope.launch {
-            val result = repository.getChildWithParent(tagId)
-            callback(result)
-        }
+    fun registerFamily(parent: Parent, children: List<Child>, onResult: (String) -> Unit) {
+        viewModelScope.launch { onResult(repository.registerFamily(parent, children)) }
     }
 }

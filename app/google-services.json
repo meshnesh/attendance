@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "970678630500",
+    "project_id": "church-attendance-c06a5",
+    "storage_bucket": "church-attendance-c06a5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:970678630500:android:92ed5d7446e5f749654771",
+        "android_client_info": {
+          "package_name": "com.mw.churchattendance"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCv1eW5i8F_VP5Td-pxvC0jau7uJ_M1IWk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

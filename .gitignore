@@ -13,3 +13,17 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase
+# google-services.json is deliberately NOT ignored: it contains no secrets (the same values
+# ship inside the APK), it is required to build, and security comes from the Firestore rules
+# and the staff gate, not from hiding this file.
+.firebase/
+firebase-debug.log
+
+# Kotlin incremental-compile cache
+.kotlin/
+
+# Emulator debug logs, written into the project root by the firebase CLI
+firestore-debug.log
+ui-debug.log

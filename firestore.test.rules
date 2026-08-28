@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// EMULATOR ONLY — never deployed.
+//
+// The tests in androidTest verify repository logic: that a tag is loaned to exactly one family,
+// comes back on check-out, and can then be reissued. Running them behind the production rules
+// would mean standing up the Auth emulator and seeding a /staff document just to reach the code
+// under test, and a failure would no longer tell you which layer broke.
+//
+// The production rules in firestore.rules are verified separately: an unauthenticated probe of
+// the live database returns PERMISSION_DENIED, and a rostered sign-in succeeds.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

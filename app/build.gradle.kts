@@ -7,6 +7,13 @@ plugins {
     id("kotlin-parcelize")
 }
 
+// Firebase's plugin hard-fails when google-services.json is missing. Applying it only when
+// the file exists keeps `./gradlew assembleDebug` working on a fresh clone.
+val hasFirebaseConfig = file("google-services.json").exists()
+if (hasFirebaseConfig) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.mw.churchattendance"
     compileSdk = 35
@@ -41,6 +48,12 @@ android {
     buildFeatures {
         viewBinding = true
         dataBinding = true
+        buildConfig = true
+    }
+
+    defaultConfig {
+        // Lets the app tell the user to finish Firebase setup instead of crashing.
+        buildConfigField("boolean", "HAS_FIREBASE", hasFirebaseConfig.toString())
     }
 }
 
@@ -52,9 +65,6 @@ dependencies {
     implementation(libs.androidx.navigation.ui)
     implementation(libs.material)
 
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    implementation(libs.room.paging)
 
     implementation(libs.hilt.android)
 //    implementation(libs.timber)
@@ -62,13 +72,20 @@ dependencies {
     implementation(libs.lottie)
     implementation(libs.viewpager2)
 
-    ksp(libs.hilt.compiler)
-    ksp(libs.room.ksp)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.coroutines.play.services)
 
-    testImplementation(libs.room.testing)
+    ksp(libs.hilt.compiler)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.coroutines.test)
+    androidTestImplementation(platform(libs.firebase.bom))
+    androidTestImplementation(libs.firebase.firestore)
+    androidTestImplementation(libs.firebase.auth)
 
     constraints {
         implementation("com.squareup:javapoet:1.13.0") {

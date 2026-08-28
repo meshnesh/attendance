@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// Church attendance — children's PII.
+//
+// Two rules govern everything here:
+//   1. Nothing is readable or writable by an unauthenticated caller. Ever.
+//   2. Being signed in is not enough. The caller must also have a document in /staff,
+//      which only the Firebase console (or an admin SDK) can create. That way a stranger
+//      who signs themselves up gets an account with access to nothing.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isStaff() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    // Roster of people allowed to run the desk. Readable so the app can verify itself
+    // on sign-in; never writable from a client.
+    match /staff/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /parents/{parentId} {
+      allow read, write: if isStaff();
+    }
+
+    match /children/{childId} {
+      allow read, write: if isStaff();
+    }
+
+    // The rooms children are grouped into. Every device reads this to populate its room
+    // picker, and staff may add one, so it is writable — unlike /staff, nothing here grants
+    // access to anything. The document id is the room's name.
+    match /classrooms/{name} {
+      allow read, write: if isStaff();
+    }
+
+    // A tag document carries its own current holder, so claiming one is a single-document
+    // write and cannot half-apply.
+    match /tags/{tagId} {
+      allow read, write: if isStaff();
+    }
+
+    // Loan history. Append and close only — a loan record is an audit trail of who held
+    // which tag, so clients must never delete one.
+    match /tagAssignments/{assignmentId} {
+      allow read: if isStaff();
+      allow create, update: if isStaff();
+      allow delete: if false;
+    }
+
+    // Attendance is a safeguarding record. Same reasoning: no client deletes.
+    match /attendance/{attendanceId} {
+      allow read: if isStaff();
+      allow create, update: if isStaff();
+      allow delete: if false;
+    }
+
+    // Anything not named above is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

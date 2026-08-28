@@ -5,7 +5,9 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.databinding.DataBindingUtil
+import com.mw.churchattendance.data.model.Attendance
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
@@ -71,6 +73,7 @@ class AttendanceListFragment : BaseFragment(), RecyclerViewClickListener {
     }
 
     override fun onClick(data: Any?) {
-        TODO("Not yet implemented")
+        val item = data as? Attendance ?: return
+        Toast.makeText(requireContext(), item.childName, Toast.LENGTH_SHORT).show()
     }
 }

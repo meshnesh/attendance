@@ -14,6 +14,9 @@ hiltCompiler = "2.51.1"
 #timber = "5.0.1"
 lottie = "6.3.0" # or latest
 viewpager2 = "1.1.0"
+firebaseBom = "33.7.0"
+googleServices = "4.4.2"
+coroutinesPlayServices = "1.8.1"
 
 
 [libraries]
@@ -39,6 +42,13 @@ room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 lottie = { module = "com.airbnb.android:lottie", version.ref = "lottie" }
 
+#firebase
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-firestore = { module = "com.google.firebase:firebase-firestore-ktx" }
+firebase-auth = { module = "com.google.firebase:firebase-auth-ktx" }
+coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutinesPlayServices" }
+coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutinesPlayServices" }
+
 #logging
 #timber = { group = "com.jakewharton.timber:timber", name = "timber", version.ref = "timber" }
 
@@ -48,3 +58,4 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp"}
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }

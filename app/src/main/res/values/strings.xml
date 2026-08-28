@@ -36,4 +36,91 @@
     <string name="no_cancel">No, Cancel</string>
     <string name="yes_confirm">Yes, Confirm</string>
     <string name="present">Present\n</string>
+
+    <!-- Pooled tags: hardware is loaned for a session, never owned by a family -->
+    <string name="find_family">Find Family</string>
+    <string name="search_family_hint">Search child, parent or phone</string>
+    <string name="no_families_found">No families match that search</string>
+    <string name="register_family">Register Family</string>
+    <string name="check_in_family">Check In</string>
+    <string name="family_fob">Family fob</string>
+    <string name="tap_to_scan_fob">Tap, then scan a fob from the shelf</string>
+    <string name="tap_to_scan_wristband">Tap, then scan a wristband</string>
+    <string name="waiting_for_scan">Hold the tag to the phone…</string>
+    <string name="complete_check_in">Complete Check-In</string>
+    <string name="children">Children</string>
+    <string name="already_checked_in">Already checked in</string>
+    <string name="present_today">Here today</string>
+    <string name="tag_pool">Tag Pool</string>
+    <string name="tags_available">Available</string>
+    <string name="tags_out">Out with families</string>
+    <string name="return_tag">Return</string>
+    <string name="release_all_tags">End session — return all</string>
+    <string name="release_all_confirm">Return every tag that is still out? Any child still checked in will be checked out.</string>
+    <string name="no_tags_yet">No tags yet. Scan one during a check-in and it joins the pool.</string>
+    <string name="available">Available</string>
+    <string name="collect_children">Collect Children</string>
+    <string name="who_is_leaving">Who is leaving?</string>
+    <string name="confirm_check_out">Check Out</string>
+    <string name="tag_returned_to_pool">Tag returned to the pool</string>
+    <string name="scan_tag_to_return">Scan a tag to return it to the pool</string>
+    <string name="parent_holding_fob">Holding fob</string>
+    <string name="no_fob_assigned">No fob assigned</string>
+    <string name="add_child">Add another child</string>
+    <string name="remove">Remove</string>
+    <string name="children_inside">Children inside</string>
+    <string name="nobody_checked_in">Nobody from this family is checked in.</string>
+
+    <!-- Home: the four things the desk actually does -->
+    <string name="home_scan_title">Scan a fob or wristband</string>
+    <string name="home_scan_subtitle">Collects children and returns their tags</string>
+    <string name="home_check_in">Check In</string>
+    <string name="home_check_in_sub">Find a family, hand out tags</string>
+    <string name="home_register">Register</string>
+    <string name="home_register_sub">Add a new family</string>
+    <string name="home_tag_pool">Tag Pool</string>
+    <string name="home_tag_pool_sub">Return tags, end session</string>
+
+    <!-- Rooms. One handset per room; the front desk stays on "All rooms". -->
+    <string name="all_rooms">All rooms</string>
+    <string name="room_selected">Selected</string>
+    <string name="room_picker_title">Which room is this phone in?</string>
+    <string name="room_picker_subtitle">Check-in, collection and the register are all narrowed to this room. Leave the front desk on All rooms.</string>
+    <plurals name="room_children_inside">
+        <item quantity="one">%d inside</item>
+        <item quantity="other">%d inside</item>
+    </plurals>
+    <!-- Never hide a child in silence: a helper must be told the rest of the family is down
+         the corridor, not that they have already gone home. -->
+    <string name="checkout_other_rooms">Also still in: %1$s</string>
+    <string name="checkin_other_rooms">This family also has children in %1$s — check them in from that room</string>
+
+    <!-- Sync banner. A queued check-in is saved, not lost, and the wording has to say so:
+         a helper who reads "failed" will re-scan a child who is already inside. -->
+    <string name="sync_offline_clear">Offline — saved on this phone, will sync when you\'re back online</string>
+    <string name="sync_offline_pending">Offline — %1$s saved on this phone, will sync when you\'re back online</string>
+    <string name="sync_pending">Syncing %1$s…</string>
+    <string name="sync_error">Some changes were refused: %1$s</string>
+    <plurals name="sync_check_ins">
+        <item quantity="one">%d check-in</item>
+        <item quantity="other">%d check-ins</item>
+    </plurals>
+    <plurals name="sync_tag_changes">
+        <item quantity="one">%d tag change</item>
+        <item quantity="other">%d tag changes</item>
+    </plurals>
+    <string name="home_attendance">Attendance</string>
+    <string name="home_attendance_sub">Today and history</string>
+    <string name="nobody_inside">Nobody checked in yet</string>
+
+    <!-- Staff sign-in -->
+    <string name="sign_in_title">Kids Desk</string>
+    <string name="sign_in_subtitle">Sign in with your ministry account</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign In</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="greeting_hi">Hi, %1$s</string>
+    <string name="greeting_fallback">Hi there</string>
+    <string name="sign_out_confirm">Sign out of the kids desk?</string>
 </resources>
