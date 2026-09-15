@@ -222,4 +222,5 @@
     <string name="allergy_flag">⚠ See notes</string>
     <string name="view_details">View Details</string>
     <string name="todays_register_room">Today · %1$s</string>
+    <string name="room_label">Room</string>
 </resources>

@@ -67,35 +67,6 @@
                         app:layout_constraintTop_toTopOf="parent"
                         app:layout_constraintEnd_toEndOf="parent" />
 
-                    <!-- Which room this handset is serving. Tap to change; the choice is a
-                         property of the phone, so it survives sign-out. -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/roomChip"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="12dp"
-                        app:cardBackgroundColor="@color/card_overlay"
-                        app:cardCornerRadius="14dp"
-                        app:cardElevation="0dp"
-                        app:layout_constraintBottom_toBottomOf="@+id/notificationIcon"
-                        app:layout_constraintEnd_toStartOf="@+id/notificationIcon"
-                        app:layout_constraintTop_toTopOf="@+id/notificationIcon">
-
-                        <TextView
-                            android:id="@+id/roomChipText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="6dp"
-                            android:paddingHorizontal="12dp"
-                            android:paddingVertical="5dp"
-                            android:textColor="@android:color/black"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            app:drawableEndCompat="@drawable/ic_chevron_down"
-                            tools:text="Saints A" />
-
-                    </com.google.android.material.card.MaterialCardView>
-
                     <!-- Greeting -->
                     <TextView
                         android:id="@+id/greeting"
@@ -150,6 +121,56 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Which room this handset is serving.
+             Moved out of the header: that banner is a greeting, and this is a setting that
+             silently narrows check-in, collection and the register. A control that decides
+             which children a phone can see should sit at the top of the content it scopes,
+             not tucked between the avatar and a bell. The choice belongs to the handset, so
+             it survives sign-out. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/roomChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/margin_padding_size_medium"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/color_surface"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cardHeader"
+            app:strokeColor="@color/border_color"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/room_label"
+                    android:textColor="#6B7280"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/roomChipText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawablePadding="6dp"
+                    android:textColor="@color/color_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:drawableEndCompat="@drawable/ic_chevron_down"
+                    tools:text="Saints A" />
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Offline outbox. Gone while everything has reached the backend, so the desk sees
              it only when there is something to know. -->
         <com.google.android.material.card.MaterialCardView
@@ -164,7 +185,7 @@
             app:cardElevation="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/cardHeader"
+            app:layout_constraintTop_toBottomOf="@id/roomChip"
             tools:visibility="visible">
 
             <TextView
@@ -218,8 +239,10 @@
             android:layout_height="wrap_content"
             android:layout_margin="@dimen/margin_padding_size_medium"
             app:cardBackgroundColor="@color/color_surface"
-            app:cardCornerRadius="@dimen/margin_padding_size_x_small"
-            app:cardElevation="3dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/promotionBanner">
@@ -323,7 +346,9 @@
                 android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/color_surface"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp"
                 app:layout_constraintEnd_toEndOf="@id/guideline_start_card"
                 app:layout_constraintStart_toStartOf="@id/guidelineCardInternalStart"
                 app:layout_constraintTop_toTopOf="parent">
@@ -381,7 +406,9 @@
                 android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/color_surface"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp"
                 app:layout_constraintEnd_toEndOf="@id/guidelineCardInternalEnd"
                 app:layout_constraintStart_toEndOf="@+id/guideline_start_card"
                 app:layout_constraintTop_toTopOf="parent">
@@ -439,7 +466,9 @@
                 android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/color_surface"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp"
                 app:layout_constraintEnd_toEndOf="@id/guideline_start_card"
                 app:layout_constraintStart_toStartOf="@id/guidelineCardInternalStart"
                 app:layout_constraintTop_toBottomOf="@+id/cdPressure">
@@ -497,7 +526,9 @@
                 android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="@color/color_surface"
                 app:cardCornerRadius="16dp"
-                app:cardElevation="3dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_color"
+                app:strokeWidth="1dp"
                 app:layout_constraintEnd_toEndOf="@id/guidelineCardInternalEnd"
                 app:layout_constraintStart_toEndOf="@+id/guideline_start_card"
                 app:layout_constraintTop_toBottomOf="@+id/cardProducts">
