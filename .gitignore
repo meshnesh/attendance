@@ -27,3 +27,8 @@ firebase-debug.log
 # Emulator debug logs, written into the project root by the firebase CLI
 firestore-debug.log
 ui-debug.log
+
+# Signing keys. The release keystore lives outside the repo entirely; these patterns are a
+# second line of defence in case one is ever copied in.
+*.jks
+*.keystore
