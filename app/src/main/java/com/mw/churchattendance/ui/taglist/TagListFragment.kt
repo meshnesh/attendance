@@ -99,21 +99,41 @@ class TagListFragment : BaseFragment(), NfcTagScannedListener {
         }
     }
 
+    /**
+     * The end-of-session sweep, with the part that matters said out loud.
+     *
+     * Releasing every tag also closes the attendance record of every child still checked in, and
+     * those children were not collected by anybody — the record is marked `closedInBulk` to keep
+     * that distinguishable. Naming them here, by name, is the last chance somebody has to notice
+     * that a child is unaccounted for while there is still anyone in the building.
+     */
     private fun confirmReleaseAll() {
-        showStyledMessageDialog(
-            getString(R.string.release_all_tags),
-            SpannableString(getString(R.string.release_all_confirm)),
-            null,
-            getString(R.string.yes_confirm),
-            getString(R.string.no_cancel)
-        ) {
-            dialog?.dismiss()
-            viewModel.releaseAll { count ->
-                Toast.makeText(
-                    requireContext(),
-                    "$count tag(s) returned to the pool",
-                    Toast.LENGTH_LONG
-                ).show()
+        viewModel.stillInside { inside ->
+            if (!isAdded) return@stillInside
+
+            val warning = if (inside.isEmpty()) "" else buildString {
+                append(getString(R.string.release_all_warning, inside.size))
+                append("\n\n")
+                append(inside.joinToString("\n") { "· ${it.name} (${it.room})" })
+                append("\n\n")
+            }
+
+            showStyledMessageDialog(
+                getString(R.string.release_all_tags),
+                SpannableString(warning + getString(R.string.release_all_confirm)),
+                null,
+                getString(R.string.yes_confirm),
+                getString(R.string.no_cancel)
+            ) {
+                dialog?.dismiss()
+                viewModel.releaseAll { count ->
+                    if (!isAdded) return@releaseAll
+                    Toast.makeText(
+                        requireContext(),
+                        "$count tag(s) returned to the pool",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
     }

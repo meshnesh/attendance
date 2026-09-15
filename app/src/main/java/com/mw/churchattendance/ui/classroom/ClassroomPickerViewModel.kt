@@ -3,6 +3,7 @@ package com.mw.churchattendance.ui.classroom
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mw.churchattendance.data.repository.ClassroomRepository
+import com.mw.churchattendance.data.repository.RoomResult
 import com.mw.churchattendance.data.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,13 +30,13 @@ class ClassroomPickerViewModel @Inject constructor(
         tagRepository.checkedInChildren,
         classrooms.selectedRoom
     ) { rooms, inside, selected ->
-        val insideByRoom = inside.groupingBy { it.childClass }.eachCount()
+        val insideByRoom = inside.groupingBy { it.room }.eachCount()
 
         buildList {
             add(
                 ClassroomRow(
                     name = null,
-                    label = "All rooms",
+                    label = "",
                     childrenInside = inside.size,
                     selected = selected == null
                 )
@@ -50,6 +51,17 @@ class ClassroomPickerViewModel @Inject constructor(
                     )
                 )
             }
+            // Label left blank: the ViewModel has no Context, and the adapter resolves the
+            // string for both this row and "All rooms" rather than smuggling resources in here.
+            add(
+                ClassroomRow(
+                    name = null,
+                    label = "",
+                    childrenInside = 0,
+                    selected = false,
+                    isAddRow = true
+                )
+            )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -60,4 +72,16 @@ class ClassroomPickerViewModel @Inject constructor(
     }
 
     fun select(name: String?) = classrooms.selectRoom(name)
+
+    fun addRoom(name: String, onResult: (RoomResult) -> Unit) {
+        viewModelScope.launch { onResult(classrooms.addRoom(name)) }
+    }
+
+    fun renameRoom(from: String, to: String, onResult: (RoomResult) -> Unit) {
+        viewModelScope.launch { onResult(classrooms.renameRoom(from, to)) }
+    }
+
+    fun deleteRoom(name: String, onResult: (RoomResult) -> Unit) {
+        viewModelScope.launch { onResult(classrooms.deleteRoom(name)) }
+    }
 }

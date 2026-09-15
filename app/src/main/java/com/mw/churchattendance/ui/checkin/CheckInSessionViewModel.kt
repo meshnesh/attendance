@@ -64,7 +64,7 @@ class CheckInSessionViewModel @Inject constructor(
             // A phone set to a room hands out that room's wristbands and no others. The front
             // desk leaves itself on "all rooms" and checks the whole family in at once.
             val room = classrooms.selectedRoom.value
-            val mine = family.children.filter { room == null || it.childClass == room }
+            val mine = family.children.filter { room == null || it.room == room }
 
             // A child who is already inside keeps whatever wristband they were handed earlier
             // today; we show it read-only rather than asking for a second one.
@@ -83,7 +83,7 @@ class CheckInSessionViewModel @Inject constructor(
                 slots = slots,
                 fobId = repository.getActiveFobFor(parentId),
                 roomsNotShown = (family.children - mine.toSet())
-                    .map { it.childClass }
+                    .map { it.room }
                     .distinct()
                     .sorted()
             )

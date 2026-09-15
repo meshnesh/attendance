@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Exports are written here and handed out by content:// URI. Cache rather than files,
+         because a shared spreadsheet is a snapshot somebody is about to send somewhere else,
+         not something the app needs to keep. -->
+    <cache-path
+        name="exports"
+        path="exports/" />
+</paths>

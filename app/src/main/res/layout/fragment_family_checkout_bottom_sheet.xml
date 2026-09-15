@@ -138,6 +138,64 @@
             tools:text="Also still in: Disciples, Teen"
             tools:visibility="visible" />
 
+        <!-- Who the family said may collect. Shown before the handover, not after, and left
+             gone when the list is empty so it never reads as "anybody may". -->
+        <TextView
+            android:id="@+id/tvAuthorised"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="#6B7280"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tvOtherRooms"
+            tools:text="May collect: Grace Achieng, Daniel Mutua"
+            tools:visibility="visible" />
+
+        <TextView
+            android:id="@+id/tvCollectionNotes"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/badge_red_background"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/high_priority_text"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tvAuthorised"
+            tools:text="Father must not collect — court order on file"
+            tools:visibility="visible" />
+
+        <!-- checkedOutByUid records the staff member holding the phone, which answers "who
+             released this" and not "who walked out with the child". This field answers the
+             second, which is the one a safeguarding review actually asks. -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCollectedBy"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:helperText="@string/collected_by_helper"
+            app:helperTextEnabled="true"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tvCollectionNotes">
+
+            <AutoCompleteTextView
+                android:id="@+id/etCollectedBy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/collected_by"
+                android:imeOptions="actionDone"
+                android:inputType="textPersonName|textCapWords"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <LinearLayout
             android:id="@+id/buttonRow"
             android:layout_width="0dp"
@@ -146,7 +204,7 @@
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tvOtherRooms">
+            app:layout_constraintTop_toBottomOf="@+id/tilCollectedBy">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancel"

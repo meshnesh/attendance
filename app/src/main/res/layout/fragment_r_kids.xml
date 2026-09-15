@@ -68,6 +68,20 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tvEditHint" />
+
+        <!-- Says the edit path exists. Long-press is invisible otherwise, and "you cannot fix
+             a name from the app" was true for long enough that people will assume it still is. -->
+        <TextView
+            android:id="@+id/tvEditHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/margin_padding_size_medium"
+            android:layout_marginTop="@dimen/margin_padding_size_xsmall"
+            android:textColor="#9CA3AF"
+            android:textSize="@dimen/text_size_caption"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/tilSearch" />
 
         <androidx.recyclerview.widget.RecyclerView
@@ -80,7 +94,7 @@
             app:layout_constraintBottom_toTopOf="@id/btnRegister"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tilSearch" />
+            app:layout_constraintTop_toBottomOf="@id/tvEditHint" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRegister"

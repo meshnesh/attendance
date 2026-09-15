@@ -4,7 +4,7 @@ import android.util.Log
 import com.mw.churchattendance.data.model.Child
 import com.mw.churchattendance.data.model.Parent
 import com.mw.churchattendance.data.repository.TagRepository
-import com.mw.churchattendance.util.UtilsMethods
+import com.mw.churchattendance.util.AgeBanding
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,20 +17,37 @@ import kotlin.random.Random
  * Only ever seeds people. Tags are deliberately left out — a wristband or fob means nothing
  * until it is scanned off the shelf at check-in, so pre-seeding assignments would contradict
  * the thing we want to test.
+ *
+ * **Never runs on its own.** It used to fire from `HomeViewModel.init` behind a
+ * `familyCount() == 0` guard, which sounds safe and is not: the count is taken against the
+ * *shared* backend, so the first person to sign in on a real church project that had not yet
+ * registered anybody got fifty invented families written into it — and, at the time, no way
+ * whatsoever to remove them. Seeding is now an explicit act with an explicit undo, and both are
+ * debug-only. See [wipe].
  */
 @Singleton
 class DemoDataSeeder @Inject constructor(
     private val repository: TagRepository
 ) {
 
-    suspend fun seedIfEmpty() {
-        // Firestore is shared, so this now guards against re-seeding a congregation that
-        // another device already created — not just a fresh local database.
-        if (repository.familyCount() > 0) return
-        seed()
+    /**
+     * Writes the demo congregation. Refuses if anybody is already registered, because seeding
+     * on top of a real roster mixes invented children into it, and the two are only
+     * distinguishable afterwards by a flag the real ones do not carry.
+     */
+    suspend fun seed(): SeedResult {
+        if (repository.familyCount() > 0) {
+            return SeedResult.Refused(
+                "There are already families on file. Demo data is only for an empty database."
+            )
+        }
+        return SeedResult.Seeded(write())
     }
 
-    suspend fun seed() {
+    /** Takes back exactly what [seed] wrote, matched on the flag it stamps. */
+    suspend fun wipe(): SeedResult = SeedResult.Wiped(repository.wipeDemoData())
+
+    private suspend fun write(): Int {
         // Fixed seed so every install gets the same congregation — makes bugs reproducible.
         val random = Random(20260824)
         val now = Calendar.getInstance()
@@ -59,22 +76,29 @@ class DemoDataSeeder @Inject constructor(
                 Child(
                     name = "${CHILD_NAMES[(index * 11 + childIndex * 17) % CHILD_NAMES.size]} $surname",
                     dob = dob,
-                    childClass = UtilsMethods.getClassNameFromDob(dob),
-                    parentId = ""
+                    // No childClass and no override: the room follows the date of birth, which
+                    // is what a real registration does now. Stamping one here would have seeded
+                    // exactly the staleness the derived room exists to prevent.
+                    parentId = "",
+                    demo = true
                 )
             }
 
-            repository.registerFamily(Parent(name = parentName, phone = phone), children)
+            repository.registerFamily(
+                Parent(name = parentName, phone = phone, demo = true),
+                children
+            )
             childTotal += children.size
         }
 
         Log.d("SEED", "Seeded ${PARENTS.size} families / $childTotal children")
+        return childTotal
     }
 
     private companion object {
         /**
          * Three ages per class so all six classes fill up evenly. The bands come from
-         * [UtilsMethods.getClassNameFromDob]: crèche 0-2, Little Angels 3-4, Saints A 5-6,
+         * [AgeBanding.classForDob]: crèche 0-2, Little Angels 3-4, Saints A 5-6,
          * Saints B 7-8, Disciples 9-12, Teen 13+.
          */
         val AGE_SPREAD = listOf(
@@ -106,4 +130,10 @@ class DemoDataSeeder @Inject constructor(
             "Zipporah", "Abel", "Bree", "Collins"
         )
     }
+}
+
+sealed class SeedResult {
+    data class Seeded(val children: Int) : SeedResult()
+    data class Wiped(val documents: Int) : SeedResult()
+    data class Refused(val message: String) : SeedResult()
 }

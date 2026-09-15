@@ -3,16 +3,19 @@ package com.mw.churchattendance.ui.home
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.mw.churchattendance.BuildConfig
 import com.mw.churchattendance.data.auth.AuthRepository
-import com.mw.churchattendance.data.seed.DemoDataSeeder
+import com.mw.churchattendance.data.model.Child
 import com.mw.churchattendance.data.model.CheckOutResult
 import com.mw.churchattendance.data.model.SyncStatus
 import com.mw.churchattendance.data.model.TagResolution
 import com.mw.churchattendance.data.repository.ClassroomRepository
 import com.mw.churchattendance.data.repository.TagRepository
+import com.mw.churchattendance.data.seed.DemoDataSeeder
+import com.mw.churchattendance.data.seed.SeedResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -34,25 +37,46 @@ class HomeViewModel @Inject constructor(
     /** Name of the signed-in staff member, for the header greeting. */
     val staffName: StateFlow<String?> = authRepository.staffName
 
+    /**
+     * A revoked volunteer should lose the desk, not keep it until they think to sign out.
+     *
+     * The check is deliberately forgiving: `verifyStillStaff` treats an unreachable backend as
+     * "still staff", because locking a helper out of a check-in queue over a dropped signal is
+     * a far worse failure than letting a removed account run one more service.
+     */
+    private val _revoked = MutableStateFlow(false)
+    val revoked: StateFlow<Boolean> = _revoked.asStateFlow()
+
     init {
         viewModelScope.launch {
             authRepository.refreshStaffName()
 
-            // Seeding writes to Firestore, which the rules only allow for signed-in staff, so
-            // it runs here rather than at startup. No-op once any device has seeded.
-            if (BuildConfig.DEBUG) {
-                runCatching { seeder.seedIfEmpty() }
-                    .onFailure { Log.w("SEED", "seed skipped: ${it.message}") }
+            if (authRepository.isConfigured && !authRepository.verifyStillStaff()) {
+                authRepository.signOut()
+                _revoked.value = true
+                return@launch
             }
 
-            // Rooms are production data, not demo data, so this is not DEBUG-gated. It runs
-            // after sign-in because the rules only let staff write.
+            // Rooms are production data, not demo data. Demo *families* used to be seeded here
+            // too, guarded by a family count taken against the shared backend — which meant the
+            // first sign-in on a real church project wrote fifty invented families into it. That
+            // now lives behind an explicit debug action with an explicit undo.
             runCatching { classrooms.seedIfEmpty() }
                 .onFailure { Log.w("SEED", "classroom seed skipped: ${it.message}") }
+
+            // One-off per document, and safe to re-run: gives legacy children an explicit class
+            // provenance before anything starts trusting the derived room. See
+            // TagRepository.reconcileClassrooms.
+            runCatching { repository.reconcileClassrooms() }
+                .onFailure { Log.w("SEED", "class reconcile skipped: ${it.message}") }
         }
     }
 
     fun signOut() = authRepository.signOut()
+
+    /** Children whose stored room has fallen behind their age — the promotions badge. */
+    val pendingPromotions: StateFlow<List<Child>> = repository.pendingPromotions
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /**
      * How many children are inside right now — in this phone's room, or the whole church when
@@ -61,7 +85,7 @@ class HomeViewModel @Inject constructor(
      */
     val checkedInCount: StateFlow<Int> =
         combine(repository.checkedInChildren, classrooms.selectedRoom) { inside, room ->
-            if (room == null) inside.size else inside.count { it.childClass == room }
+            if (room == null) inside.size else inside.count { it.room == room }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     /** How many tags are currently out with families. */
@@ -83,11 +107,32 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { onResult(repository.resolveTag(tagId)) }
     }
 
-    fun checkOutChildren(parentId: String, childIds: List<String>, onResult: (CheckOutResult) -> Unit) {
-        viewModelScope.launch { onResult(repository.checkOutChildren(parentId, childIds)) }
+    fun checkOutChildren(
+        parentId: String,
+        childIds: List<String>,
+        collectedByName: String? = null,
+        onResult: (CheckOutResult) -> Unit
+    ) {
+        viewModelScope.launch {
+            onResult(repository.checkOutChildren(parentId, childIds, collectedByName))
+        }
     }
 
     fun returnTag(tagId: String, onResult: (CheckOutResult) -> Unit) {
         viewModelScope.launch { onResult(repository.returnTag(tagId)) }
+    }
+
+    // ------------------------------------------------------------- demo data
+
+    /**
+     * Reachable only from a debug build, and only on purpose. See [DemoDataSeeder] for why
+     * this stopped running by itself.
+     */
+    fun seedDemo(onResult: (SeedResult) -> Unit) {
+        viewModelScope.launch { onResult(seeder.seed()) }
+    }
+
+    fun wipeDemo(onResult: (SeedResult) -> Unit) {
+        viewModelScope.launch { onResult(seeder.wipe()) }
     }
 }

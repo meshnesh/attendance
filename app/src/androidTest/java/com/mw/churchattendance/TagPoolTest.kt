@@ -95,7 +95,7 @@ class TagPoolTest {
         val parentId = settled {
             repo.registerFamily(
                 Parent(name = name, phone = phone),
-                listOf(Child(name = childName, dob = 0L, childClass = "Saints A"))
+                listOf(Child(name = childName, dob = 0L, classOverride = "Saints A"))
             )
         }
         return parentId to repo.getChildrenOfParent(parentId).first()
@@ -163,8 +163,8 @@ class TagPoolTest {
             repo.registerFamily(
                 Parent(name = "Ruth", phone = "0700000006"),
                 listOf(
-                    Child(name = "Kioko", dob = 0L, childClass = "Saints A"),
-                    Child(name = "Mueni", dob = 0L, childClass = "Disciples")
+                    Child(name = "Kioko", dob = 0L, classOverride = "Saints A"),
+                    Child(name = "Mueni", dob = 0L, classOverride = "Disciples")
                 )
             )
         }
@@ -196,8 +196,8 @@ class TagPoolTest {
             repo.registerFamily(
                 Parent(name = "Esther", phone = "0700000007"),
                 listOf(
-                    Child(name = "Tumaini", dob = 0L, childClass = "Saints A"),
-                    Child(name = "Upendo", dob = 0L, childClass = "Saints B")
+                    Child(name = "Tumaini", dob = 0L, classOverride = "Saints A"),
+                    Child(name = "Upendo", dob = 0L, classOverride = "Saints B")
                 )
             )
         }

@@ -1,0 +1,54 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A second push to the same branch makes the first run's answer worthless, so stop paying for it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Deliberately absent: google-services.json. The build is written to work without it —
+      # the Firebase and Crashlytics plugins are applied only when the file exists — and that
+      # is worth having CI prove on every push, because a fresh clone is the same situation.
+      # It also keeps a real project's config out of a public runner.
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Lint
+        run: ./gradlew lintDebug --no-daemon
+
+      - name: Assemble debug
+        run: ./gradlew assembleDebug --no-daemon
+
+      # Compiled but not run: the instrumented suite needs a device and the Firestore emulator.
+      # Compiling it still catches the common breakage, which is a repository signature changing
+      # under tests nobody ran.
+      - name: Compile instrumented tests
+        run: ./gradlew compileDebugAndroidTestKotlin --no-daemon
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore

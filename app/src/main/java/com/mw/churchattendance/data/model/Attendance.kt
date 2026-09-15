@@ -28,6 +28,23 @@ data class Attendance(
     val wristbandId: String? = null,
     val fobId: String? = null,
 
+    /**
+     * Who physically took the child, as the desk recorded it at the time.
+     *
+     * [checkedOutByUid] is the staff member operating the phone — useful for "who released
+     * this", useless for "who walked out with the child", which is the question a safeguarding
+     * review actually asks. Null on records written before the field existed, and on a bulk
+     * end-of-session release, which is exactly the case [closedInBulk] marks.
+     */
+    val collectedByName: String? = null,
+
+    /**
+     * True when this record was closed by "end session — return all" rather than by somebody
+     * collecting the child. It means nobody was seen to take them; it must never be mistaken
+     * for a real collection when the register is read back.
+     */
+    val closedInBulk: Boolean = false,
+
     val checkedInByUid: String = "",
     val checkedOutByUid: String? = null
 )

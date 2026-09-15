@@ -31,7 +31,7 @@ class CheckInChildAdapter(
         val context = binding.root.context
 
         binding.tvChildName.text = slot.child.name
-        binding.tvChildClass.text = "${slot.child.childClass} · ${slot.child.getAgeFromDob()}"
+        binding.tvChildClass.text = "${slot.child.room} · ${slot.child.getAgeFromDob()}"
 
         binding.cbPresent.setOnCheckedChangeListener(null)
         binding.cbPresent.isChecked = slot.present || slot.alreadyCheckedIn

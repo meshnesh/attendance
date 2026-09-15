@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.databinding.DataBindingUtil
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -18,6 +19,7 @@ import com.mw.churchattendance.R
 import com.mw.churchattendance.base.BaseFragment
 import com.mw.churchattendance.data.model.SyncStatus
 import com.mw.churchattendance.data.model.TagResolution
+import com.mw.churchattendance.data.seed.SeedResult
 import com.mw.churchattendance.databinding.FragmentHomeBinding
 import com.mw.churchattendance.ui.checkin.FamilyCheckOutBottomSheetFragment
 import com.mw.churchattendance.ui.checkin.reportCollection
@@ -50,6 +52,16 @@ class HomeFragment : BaseFragment(), NfcTagScannedListener {
         // The avatar is the account menu: it names who is signed in and offers the way out.
         binding.profileIcon.setOnClickListener { confirmSignOut() }
 
+        // Demo data lives behind a long-press on a debug build and nowhere else. It used to run
+        // by itself on first sign-in, which wrote fifty invented families into whatever project
+        // the app was pointed at — including a real one.
+        if (BuildConfig.DEBUG) {
+            binding.profileIcon.setOnLongClickListener {
+                showDemoDataMenu()
+                true
+            }
+        }
+
         binding.cdPressure.setOnClickListener {          // Check In
             findNavController().navigate(R.id.action_homeFragment_to_rkidsFragment)
         }
@@ -60,7 +72,7 @@ class HomeFragment : BaseFragment(), NfcTagScannedListener {
             findNavController().navigate(R.id.action_homeFragment_to_tagListFragment)
         }
         binding.cdAttendance.setOnClickListener {         // Attendance
-            findNavController().navigate(R.id.action_homeFragment_to_attendanceListFragment)
+            findNavController().navigate(R.id.action_homeFragment_to_attendanceFragment)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -81,6 +93,10 @@ class HomeFragment : BaseFragment(), NfcTagScannedListener {
         // has nothing to acknowledge, so it clears itself when the queue drains.
         binding.syncBanner.setOnClickListener { viewModel.dismissSyncError() }
 
+        binding.promotionBanner.setOnClickListener {
+            findNavController().navigate(R.id.action_homeFragment_to_promotionsFragment)
+        }
+
         binding.roomChip.setOnClickListener {
             ClassroomPickerBottomSheetFragment()
                 .show(parentFragmentManager, ClassroomPickerBottomSheetFragment.TAG)
@@ -97,6 +113,31 @@ class HomeFragment : BaseFragment(), NfcTagScannedListener {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.syncStatus.collect { renderSyncStatus(it) }
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.pendingPromotions.collect { pending ->
+                    binding.promotionBanner.visibility =
+                        if (pending.isEmpty()) View.GONE else View.VISIBLE
+                    binding.promotionBannerText.text =
+                        getString(R.string.promotions_pending, pending.size)
+                }
+            }
+        }
+
+        // A revoked account keeps a live session until it is told otherwise, so the roster is
+        // re-checked on launch and the desk is handed back to the sign-in screen if it fails.
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.revoked.collect { revoked ->
+                    if (!revoked) return@collect
+                    Toast.makeText(
+                        requireContext(), R.string.access_revoked, Toast.LENGTH_LONG
+                    ).show()
+                    findNavController().navigate(R.id.action_homeFragment_to_loginFragment)
+                }
             }
         }
 
@@ -235,6 +276,36 @@ class HomeFragment : BaseFragment(), NfcTagScannedListener {
                 }
             }
         }
+    }
+
+    private fun showDemoDataMenu() {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.demo_data)
+            .setItems(
+                arrayOf(getString(R.string.seed_demo), getString(R.string.wipe_demo))
+            ) { _, which ->
+                if (which == 0) confirmSeedDemo() else viewModel.wipeDemo(::reportSeed)
+            }
+            .show()
+    }
+
+    private fun confirmSeedDemo() {
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.seed_demo)
+            .setMessage(R.string.seed_demo_confirm)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.yes_confirm) { _, _ -> viewModel.seedDemo(::reportSeed) }
+            .show()
+    }
+
+    private fun reportSeed(result: SeedResult) {
+        if (!isAdded) return
+        val message = when (result) {
+            is SeedResult.Seeded -> getString(R.string.seeded_demo, result.children)
+            is SeedResult.Wiped -> getString(R.string.wiped_demo, result.documents)
+            is SeedResult.Refused -> result.message
+        }
+        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
     }
 
     companion object {

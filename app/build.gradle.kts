@@ -14,6 +14,10 @@ plugins {
 val hasFirebaseConfig = file("google-services.json").exists()
 if (hasFirebaseConfig) {
     apply(plugin = "com.google.gms.google-services")
+    // Crashlytics rides on the same config and fails the same way without it. A volunteer-run
+    // desk that crashes at 09:55 on a Sunday otherwise leaves nothing behind to look at: nobody
+    // is going to reproduce it, and the phone will have been handed back by Monday.
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 // Release signing credentials: local.properties first (a developer machine), then environment
@@ -119,6 +123,11 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
+    // The library links without google-services.json — only the Gradle *plugin* hard-fails on a
+    // missing config, which is why the plugin is conditional and this is not. Keeping the
+    // dependency unconditional means the app code can reference Crashlytics without a
+    // second compile-time variant to reason about; BuildConfig.HAS_FIREBASE gates use at runtime.
+    implementation(libs.firebase.crashlytics)
     implementation(libs.coroutines.play.services)
 
     ksp(libs.hilt.compiler)

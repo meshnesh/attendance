@@ -42,13 +42,19 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left" />
         <action
+            android:id="@+id/action_homeFragment_to_promotionsFragment"
+            app:destination="@id/promotionsFragment"
+            app:enterAnim="@anim/slide_in_right"
+            app:exitAnim="@anim/slide_out_left"
+            app:popEnterAnim="@anim/slide_in_left" />
+        <action
             android:id="@+id/action_homeFragment_to_profileFragment"
             app:destination="@id/profileFragment"
             app:enterAnim="@anim/slide_in_right"
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left" />
         <action
-            android:id="@+id/action_homeFragment_to_attendanceListFragment"
+            android:id="@+id/action_homeFragment_to_attendanceFragment"
             app:destination="@id/attendanceFragment"
             app:enterAnim="@anim/slide_in_right"
             app:exitAnim="@anim/slide_out_left"
@@ -96,17 +102,27 @@
         android:label="Tag Pool"
         tools:layout="@layout/fragment_tag_list" />
 
+    <!-- Registration and editing are one screen. With no argument it registers; given a parent
+         id it loads that family and lets the desk correct it. -->
     <fragment
         android:id="@+id/profileFragment"
         android:name="com.mw.churchattendance.ui.profile.ProfileFragment"
-        android:label="Register Family"
-        tools:layout="@layout/fragment_add_child" />
+        android:label="Family"
+        tools:layout="@layout/fragment_add_child">
 
+        <argument
+            android:name="arg_parent_id"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
+
+    <!-- Children whose stored room has fallen behind their age. Promotion Sunday, as a screen. -->
     <fragment
-        android:id="@+id/attendanceListFragment"
-        android:name="com.mw.churchattendance.ui.attendance.AttendanceListFragment"
-        android:label="Attendance List"
-        tools:layout="@layout/fragment_attendance_list" />
+        android:id="@+id/promotionsFragment"
+        android:name="com.mw.churchattendance.ui.promotions.PromotionsFragment"
+        android:label="Promotions"
+        tools:layout="@layout/fragment_promotions" />
 
     <fragment
         android:id="@+id/attendanceFragment"

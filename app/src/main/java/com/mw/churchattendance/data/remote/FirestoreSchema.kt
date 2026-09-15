@@ -29,9 +29,21 @@ object FirestoreSchema {
         const val NAME = "name"
         const val PARENT_ID = "parentId"
         const val CHILD_CLASS = "childClass"
+        const val CLASS_OVERRIDE = "classOverride"
+        const val CLASS_SOURCE = "classSource"
         const val IS_CHECKED_IN = "checkedIn"
         const val LAST_CHECK_IN = "lastCheckIn"
         const val ACTIVE_WRISTBAND_ID = "activeWristbandId"
+        const val ALLERGIES = "allergies"
+        const val NOTES = "notes"
+        const val DEMO = "demo"
+        const val DOB = "dob"
+        const val PARENT_NAME = "parentName"
+        const val PARENT_PHONE = "parentPhone"
+
+        /** Values [CLASS_SOURCE] may hold. Blank means a document older than the distinction. */
+        const val SOURCE_AUTO = "auto"
+        const val SOURCE_MANUAL = "manual"
     }
 
     object Tag {
@@ -51,11 +63,22 @@ object FirestoreSchema {
         const val ASSIGNED_AT = "assignedAt"
     }
 
+    object Parent {
+        const val NAME = "name"
+        const val PHONE = "phone"
+        const val DEMO = "demo"
+        const val AUTHORISED_COLLECTORS = "authorisedCollectors"
+        const val COLLECTION_NOTES = "collectionNotes"
+    }
+
     object Attendance {
         const val CHILD_ID = "childId"
         const val SESSION_DATE = "sessionDate"
         const val CHECK_IN_TIME = "checkInTime"
         const val CHECK_OUT_TIME = "checkOutTime"
         const val CLASS_NAME = "className"
+        const val COLLECTED_BY_NAME = "collectedByName"
+        const val CLOSED_IN_BULK = "closedInBulk"
+        const val CHECKED_OUT_BY_UID = "checkedOutByUid"
     }
 }

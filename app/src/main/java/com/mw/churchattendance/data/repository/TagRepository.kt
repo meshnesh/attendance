@@ -23,11 +23,13 @@ import com.mw.churchattendance.data.remote.FirestoreSchema.Assignment
 import com.mw.churchattendance.data.remote.FirestoreSchema.Attendance as AttendanceFields
 import com.mw.churchattendance.data.remote.FirestoreSchema.Child as ChildFields
 import com.mw.churchattendance.data.remote.FirestoreSchema.Collections
+import com.mw.churchattendance.data.remote.FirestoreSchema.Parent as ParentFields
 import com.mw.churchattendance.data.remote.FirestoreSchema.Tag as TagFields
 import com.mw.churchattendance.data.remote.FirestoreSnapshot
 import com.mw.churchattendance.data.remote.asFlow
 import com.mw.churchattendance.data.remote.asSnapshotFlow
 import com.mw.churchattendance.data.remote.emptyOnError
+import com.mw.churchattendance.util.AgeBanding
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -201,32 +203,280 @@ class TagRepository @Inject constructor(
         batch.set(parentRef, parent.copy(parentId = parentId, createdAt = existing?.createdAt ?: now))
 
         newChildren.forEach { child ->
-            batch.set(
-                children.document(),
-                child.copy(
-                    parentId = parentId,
-                    parentName = parent.name,
-                    parentPhone = parent.phone,
-                    createdAt = now
-                )
-            )
+            batch.set(children.document(), child.stamped(parentId, parent, now))
         }
         batch.commitLocally()
         return parentId
     }
 
-    /** Parent name/phone are denormalised onto children, so a rename has to fan out. */
-    suspend fun renameParent(parentId: String, name: String, phone: String) {
+    /**
+     * Adds children to a family that already exists.
+     *
+     * Separate from [registerFamily] on purpose. That method writes the parent document with a
+     * `set`, which replaces it wholesale — reusing it to append a child to an existing family
+     * silently erased `authorisedCollectors` and `collectionNotes`, because the caller had no
+     * reason to be carrying them. Adding a child should not touch the parent at all.
+     */
+    suspend fun addChildren(parentId: String, newChildren: List<Child>) {
+        if (newChildren.isEmpty()) return
+        val parent = getParent(parentId) ?: return
+        val now = System.currentTimeMillis()
+
         val batch = db.batch()
-        batch.update(parents.document(parentId), mapOf("name" to name, "phone" to phone))
+        newChildren.forEach { child ->
+            batch.set(children.document(), child.stamped(parentId, parent, now))
+        }
+        batch.commitLocally()
+    }
+
+    /**
+     * Fills in everything a child document owes to its parent and to the banding rules.
+     *
+     * [Child.classSource] is recorded here rather than inferred later, because "this child is in
+     * Saints B" and "this child is in Saints B *on purpose*" are different facts and only the
+     * screen that took the input can tell them apart. Getting it wrong in the safe direction —
+     * marking a deliberate placement as automatic — is what silently moves a child on their
+     * birthday, which is the bug this whole field exists to close.
+     */
+    private fun Child.stamped(parentId: String, parent: Parent, now: Long): Child {
+        val deliberate = classOverride?.takeIf { it.isNotBlank() }
+        return copy(
+            parentId = parentId,
+            parentName = parent.name,
+            parentPhone = parent.phone,
+            classOverride = deliberate,
+            childClass = deliberate ?: AgeBanding.classForDob(dob),
+            classSource = if (deliberate != null) ChildFields.SOURCE_MANUAL
+            else ChildFields.SOURCE_AUTO,
+            createdAt = if (createdAt == 0L) now else createdAt
+        )
+    }
+
+    // ------------------------------------------------------------ editing people
+
+    /**
+     * Edits the parent, fanning the denormalised copies out across their children.
+     *
+     * Was `renameParent`, and was dead code: the repository could do it, nothing called it, and
+     * a misspelled name at the desk was therefore permanent. The collector list and notes ride
+     * along because they are edited on the same screen and a second batch would let one land
+     * without the other.
+     */
+    suspend fun updateParent(
+        parentId: String,
+        name: String,
+        phone: String,
+        authorisedCollectors: List<String> = emptyList(),
+        collectionNotes: String = ""
+    ) {
+        val batch = db.batch()
+        batch.update(
+            parents.document(parentId),
+            mapOf(
+                ParentFields.NAME to name,
+                ParentFields.PHONE to phone,
+                ParentFields.AUTHORISED_COLLECTORS to authorisedCollectors,
+                ParentFields.COLLECTION_NOTES to collectionNotes
+            )
+        )
         getChildrenOfParent(parentId).forEach {
             batch.update(
                 children.document(it.childId),
-                mapOf("parentName" to name, "parentPhone" to phone)
+                mapOf(
+                    ChildFields.PARENT_NAME to name,
+                    ChildFields.PARENT_PHONE to phone
+                )
             )
         }
         batch.commitLocally()
     }
+
+    /**
+     * Edits one child in place.
+     *
+     * The room is not taken as free text. Either the child follows their age band — override
+     * null — or somebody has deliberately placed them, and that is stored as an override that
+     * survives every future birthday. Writing `childClass` alone, which is what registration
+     * used to do, is what let the stored room and the child's actual age drift apart.
+     */
+    suspend fun updateChild(
+        childId: String,
+        name: String,
+        dob: Long,
+        classOverride: String?,
+        allergies: String = "",
+        notes: String = ""
+    ) {
+        val deliberate = classOverride?.takeIf { it.isNotBlank() }
+        children.document(childId).update(
+            mapOf(
+                ChildFields.NAME to name,
+                ChildFields.DOB to dob,
+                ChildFields.CLASS_OVERRIDE to deliberate,
+                ChildFields.CHILD_CLASS to (deliberate ?: AgeBanding.classForDob(dob)),
+                ChildFields.CLASS_SOURCE to
+                    if (deliberate != null) ChildFields.SOURCE_MANUAL else ChildFields.SOURCE_AUTO,
+                ChildFields.ALLERGIES to allergies,
+                ChildFields.NOTES to notes
+            )
+        ).addOnFailureListener { e ->
+            Log.e(TAG, "child update rejected: ${e.message}", e)
+            writeErrors.value = e.message ?: "The change was rejected by the server"
+        }
+    }
+
+    /**
+     * Removes a child from the roster.
+     *
+     * Refused while they are checked in — a child inside the building must be collected by a
+     * person, not by an edit, and deleting the row would strand their wristband marked as out
+     * with nobody to return it. Their attendance history is untouched: the rules forbid clients
+     * deleting it, and a safeguarding record outlives the roster entry it points at.
+     */
+    suspend fun deleteChild(childId: String): CheckOutResult {
+        val child = getChild(childId) ?: return CheckOutResult.Failure("That child is not on file")
+        if (child.checkedIn) {
+            return CheckOutResult.Failure(
+                "${child.name} is checked in. Collect them before removing the record."
+            )
+        }
+        children.document(childId).delete()
+        return CheckOutResult.Success(childrenCheckedOut = 0, tagsReturned = emptyList())
+    }
+
+    /** Removes a whole family. Same rule: nobody may be inside the building. */
+    suspend fun deleteFamily(parentId: String): CheckOutResult {
+        val kids = getChildrenOfParent(parentId)
+        val inside = kids.filter { it.checkedIn }
+        if (inside.isNotEmpty()) {
+            return CheckOutResult.Failure(
+                "${inside.joinToString { it.name }} still checked in — collect them first"
+            )
+        }
+
+        val batch = db.batch()
+        kids.forEach { batch.delete(children.document(it.childId)) }
+        batch.delete(parents.document(parentId))
+        batch.commitLocally()
+        return CheckOutResult.Success(childrenCheckedOut = 0, tagsReturned = emptyList())
+    }
+
+    // ------------------------------------------------------------- classrooms
+
+    /**
+     * Gives every legacy child document an explicit class provenance, once.
+     *
+     * Before [Child.classSource] existed there was no way to tell a room that had been typed in
+     * on purpose from one that had merely been auto-filled and then gone stale. Now that
+     * [Child.room] derives from the date of birth, that distinction decides whether a child
+     * stays where somebody put them or gets moved by the banding — so it has to be settled
+     * before the derived room starts being believed, not after.
+     *
+     * The reading is conservative: a stored room that disagrees with the age band is assumed to
+     * be deliberate and is preserved as a real override. That can over-preserve — a child who
+     * simply had a birthday looks identical to one who was kept back — so the promotions screen
+     * exists to let the desk see and clear those. Over-preserving is recoverable in one tap;
+     * silently moving a child is not.
+     *
+     * Idempotent, and therefore safe on every launch: it only ever touches documents whose
+     * provenance is still blank, and after one pass none are.
+     */
+    suspend fun reconcileClassrooms(): Int {
+        val stale = children.whereEqualTo(ChildFields.CLASS_SOURCE, "").get().await()
+            .toObjects(Child::class.java)
+            .ifEmpty { return 0 }
+
+        stale.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { child ->
+                val band = AgeBanding.classForDob(child.dob)
+                val deliberate = child.childClass.isNotBlank() && child.childClass != band
+                batch.update(
+                    children.document(child.childId),
+                    if (deliberate) mapOf(
+                        ChildFields.CLASS_OVERRIDE to child.childClass,
+                        ChildFields.CLASS_SOURCE to ChildFields.SOURCE_MANUAL
+                    ) else mapOf(
+                        ChildFields.CLASS_SOURCE to ChildFields.SOURCE_AUTO
+                    )
+                )
+            }
+            batch.commitLocally()
+        }
+        Log.i(TAG, "class provenance backfilled for ${stale.size} child(ren)")
+        return stale.size
+    }
+
+    /**
+     * Children whose stored room has fallen behind the room they are actually in.
+     *
+     * This is promotion Sunday as the church already runs it: everybody who has aged out of
+     * their room moves up on one chosen day, not silently on whatever Sunday follows their
+     * birthday. Check-in and the register already use [Child.room], so nobody is ever hidden
+     * while this list is outstanding — applying it only brings the stored copy level.
+     */
+    val pendingPromotions: Flow<List<Child>> =
+        allChildren.map { list -> list.filter { it.needsPromotion } }
+
+    /** Writes the moves above. Returns how many children changed room. */
+    suspend fun applyPromotions(): Int {
+        val moving = children.get().await().toObjects(Child::class.java)
+            .filter { it.needsPromotion }
+            .ifEmpty { return 0 }
+
+        moving.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { child ->
+                batch.update(
+                    children.document(child.childId),
+                    mapOf(ChildFields.CHILD_CLASS to child.room)
+                )
+            }
+            batch.commitLocally()
+        }
+        return moving.size
+    }
+
+    /**
+     * Moves every child out of [room] and into [into], for a room being renamed or retired.
+     *
+     * Only children actually pinned to the old room move: a child who is merely passing through
+     * it because of their age follows the banding on their own, and rewriting their override
+     * would pin them somewhere they were never meant to stay.
+     */
+    suspend fun reassignRoom(room: String, into: String?): Int {
+        val affected = children.get().await().toObjects(Child::class.java)
+            .filter { it.classOverride == room || it.childClass == room }
+            .ifEmpty { return 0 }
+
+        affected.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { child ->
+                val pinned = child.classOverride == room
+                val target = into ?: AgeBanding.classForDob(child.dob)
+                batch.update(
+                    children.document(child.childId),
+                    buildMap<String, Any?> {
+                        put(ChildFields.CHILD_CLASS, target)
+                        if (pinned) {
+                            put(ChildFields.CLASS_OVERRIDE, into)
+                            put(
+                                ChildFields.CLASS_SOURCE,
+                                if (into == null) ChildFields.SOURCE_AUTO
+                                else ChildFields.SOURCE_MANUAL
+                            )
+                        }
+                    }
+                )
+            }
+            batch.commitLocally()
+        }
+        return affected.size
+    }
+
+    /** How many children are pinned to or sitting in [room] — what a room delete would disturb. */
+    suspend fun childrenInRoom(room: String): Int =
+        children.get().await().toObjects(Child::class.java).count { it.room == room }
 
     // -------------------------------------------------------------------- tags
 
@@ -368,7 +618,7 @@ class TagRepository @Inject constructor(
                 Attendance(
                     childId = slot.child.childId,
                     childName = slot.child.name,
-                    className = slot.child.childClass,
+                    className = slot.child.room,
                     parentId = parentId,
                     parentName = parent.name,
                     sessionDate = today(),
@@ -437,7 +687,11 @@ class TagRepository @Inject constructor(
      * Releases the children's wristbands and, once the family has nobody left inside, their fob.
      * Every released tag is available to the next family immediately.
      */
-    suspend fun checkOutChildren(parentId: String, childIds: List<String>): CheckOutResult {
+    suspend fun checkOutChildren(
+        parentId: String,
+        childIds: List<String>,
+        collectedByName: String? = null
+    ): CheckOutResult {
         if (childIds.isEmpty()) return CheckOutResult.Failure("Select at least one child")
 
         val now = System.currentTimeMillis()
@@ -458,7 +712,7 @@ class TagRepository @Inject constructor(
                     ChildFields.ACTIVE_WRISTBAND_ID to null
                 )
             )
-            closeAttendance(batch, childId, now)
+            closeAttendance(batch, childId, now, collectedByName)
         }
 
         val remaining = getChildrenOfParent(parentId)
@@ -501,10 +755,21 @@ class TagRepository @Inject constructor(
         }
     }
 
+    /**
+     * Closes the open attendance rows for a child.
+     *
+     * [collectedByName] is who physically took them, and [bulk] marks the case where nobody
+     * did — an end-of-session sweep. The two must stay distinguishable in the record: a row
+     * closed by the sweep looks exactly like a real collection otherwise, and a safeguarding
+     * review reading it back would conclude a child was handed over when in truth the desk
+     * simply cleared the board.
+     */
     private suspend fun closeAttendance(
         batch: com.google.firebase.firestore.WriteBatch,
         childId: String,
-        now: Long
+        now: Long,
+        collectedByName: String? = null,
+        bulk: Boolean = false
     ) {
         attendance
             .whereEqualTo(AttendanceFields.CHILD_ID, childId)
@@ -512,10 +777,13 @@ class TagRepository @Inject constructor(
             .get().await().documents.forEach { doc ->
                 batch.update(
                     doc.reference,
-                    mapOf(
-                        AttendanceFields.CHECK_OUT_TIME to now,
-                        "checkedOutByUid" to uid
-                    )
+                    buildMap<String, Any?> {
+                        put(AttendanceFields.CHECK_OUT_TIME, now)
+                        put(AttendanceFields.CHECKED_OUT_BY_UID, uid)
+                        put(AttendanceFields.CLOSED_IN_BULK, bulk)
+                        collectedByName?.takeIf { it.isNotBlank() }
+                            ?.let { put(AttendanceFields.COLLECTED_BY_NAME, it) }
+                    }
                 )
             }
     }
@@ -569,7 +837,7 @@ class TagRepository @Inject constructor(
                         ChildFields.ACTIVE_WRISTBAND_ID to null
                     )
                 )
-                closeAttendance(batch, childId, now)
+                closeAttendance(batch, childId, now, bulk = true)
             }
         }
         batch.commitLocally()
@@ -586,16 +854,68 @@ class TagRepository @Inject constructor(
             .emptyOnError(TAG, emptyList()) { writeErrors.value = it }
             .map { list -> list.sortedByDescending { it.checkInTime } }
 
-    fun getPastAttendance(): Flow<List<Attendance>> =
+    /**
+     * Every record between two `yyyy-MM-dd` dates inclusive.
+     *
+     * The dates compare as strings, which is the whole reason `sessionDate` is stored in that
+     * format: an inclusive range over one field needs no composite index and no timestamp
+     * arithmetic, and it sorts correctly by accident of the format rather than by effort.
+     */
+    fun getAttendanceBetween(from: String, to: String): Flow<List<Attendance>> =
         if (firestore == null) flowOf(emptyList())
         else attendance
-            .orderBy(AttendanceFields.CHECK_IN_TIME, Query.Direction.DESCENDING)
-            .limit(500)
+            .whereGreaterThanOrEqualTo(AttendanceFields.SESSION_DATE, from)
+            .whereLessThanOrEqualTo(AttendanceFields.SESSION_DATE, to)
             .asFlow<Attendance>()
             .emptyOnError(TAG, emptyList()) { writeErrors.value = it }
-            .map { list -> list.filter { it.sessionDate != today() } }
+            .map { list -> list.sortedWith(compareByDescending<Attendance> { it.sessionDate }
+                .thenByDescending { it.checkInTime }) }
+
+    /** Children still marked inside, for the end-of-session sweep to warn about. */
+    suspend fun stillInside(): List<Child> =
+        children.whereEqualTo(ChildFields.IS_CHECKED_IN, true).get().await()
+            .toObjects(Child::class.java)
+
+    // ----------------------------------------------------------------- demo data
+
+    /**
+     * Removes exactly what [com.mw.churchattendance.data.seed.DemoDataSeeder] put in.
+     *
+     * Seeded rows carry a `demo` flag for this reason alone. Matching on the seeder's name list
+     * instead would delete a real family who happened to share a name with one of them, which is
+     * precisely the kind of mistake a church database should not be able to make.
+     */
+    suspend fun wipeDemoData(): Int {
+        val demoParents = parents.whereEqualTo(ParentFields.DEMO, true).get().await()
+            .toObjects(Parent::class.java)
+        val demoChildren = children.whereEqualTo(ChildFields.DEMO, true).get().await()
+            .toObjects(Child::class.java)
+
+        val inside = demoChildren.count { it.checkedIn }
+        if (inside > 0) {
+            Log.w(TAG, "wiping demo data with $inside demo child(ren) still checked in")
+        }
+
+        val refs = demoChildren.map { children.document(it.childId) } +
+            demoParents.map { parents.document(it.parentId) }
+        if (refs.isEmpty()) return 0
+
+        refs.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = db.batch()
+            chunk.forEach { batch.delete(it) }
+            batch.commitLocally()
+        }
+        return demoChildren.size + demoParents.size
+    }
 
     private companion object {
         const val TAG = "TAG_REPO"
+
+        /**
+         * Firestore caps a batch at 500 writes. A few hundred children is under it today, but a
+         * reconcile or a promotion touches every document at once, so anything collection-wide
+         * chunks rather than trusting the roster to stay small.
+         */
+        const val BATCH_LIMIT = 500
     }
 }

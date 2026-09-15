@@ -43,6 +43,17 @@ class TagViewModel @Inject constructor(
         viewModelScope.launch { onResult(repository.releaseAllTags()) }
     }
 
+    /**
+     * Who the sweep is about to mark as not collected.
+     *
+     * Asked before the confirmation rather than reported after it: "return every tag" sounds
+     * like tidying a shelf, and the fact that it also closes live attendance records for
+     * children nobody came for is exactly what the person tapping it needs to see first.
+     */
+    fun stillInside(onResult: (List<Child>) -> Unit) {
+        viewModelScope.launch { onResult(repository.stillInside()) }
+    }
+
     fun registerFamily(parent: Parent, children: List<Child>, onResult: (String) -> Unit) {
         viewModelScope.launch { onResult(repository.registerFamily(parent, children)) }
     }

@@ -123,4 +123,101 @@
     <string name="greeting_hi">Hi, %1$s</string>
     <string name="greeting_fallback">Hi there</string>
     <string name="sign_out_confirm">Sign out of the kids desk?</string>
+
+    <!-- Editing a family. Registration used to be the only write path into parents/children,
+         so everything below exists because a misspelled name was previously permanent. -->
+    <string name="children_on_file">Children on file</string>
+    <string name="add_another_child">Add another child</string>
+    <string name="edit_child">Edit child</string>
+    <string name="remove_child">Remove child</string>
+    <string name="child_details">Child details</string>
+    <string name="delete">Delete</string>
+    <string name="delete_family">Delete this family</string>
+    <string name="delete_family_confirm">Remove %1$s and their %2$d child record(s)? Their attendance history is kept.</string>
+    <string name="remove_child_confirm">Remove %1$s from the roster? Their attendance history is kept.</string>
+    <string name="family_deleted">Family removed</string>
+    <string name="child_removed">%1$s removed</string>
+    <string name="child_updated">Saved</string>
+    <string name="family_updated">%1$s updated</string>
+    <string name="family_registered">%1$s registered with %2$d child(ren). Hand out tags when they check in.</string>
+    <string name="child_chip">%1$s · %2$s</string>
+    <string name="child_meta">%1$s · %2$s</string>
+    <string name="child_meta_pending_move">%1$s · %2$s · register still says %3$s</string>
+    <string name="name_required">A name is required</string>
+    <string name="dob_required">Pick a date of birth</string>
+    <string name="child_name_and_dob_required">Child name and date of birth are required</string>
+    <string name="parent_required">Parent name and phone are required</string>
+    <string name="at_least_one_child">Add at least one child</string>
+
+    <!-- The room is a choice, never free text: an auto-filled room and a deliberate one have to
+         stay distinguishable or a birthday silently moves a child nobody can then find. -->
+    <string name="room">Room</string>
+    <string name="follow_age_prefix">Follow age</string>
+    <string name="follow_age_label">Follow age — %1$s</string>
+    <string name="room_follows_age_hint">Leave on “Follow age” unless this child is deliberately kept in another room.</string>
+
+    <!-- Safeguarding. Shown on the row, not behind a tap. -->
+    <string name="allergies_hint">Allergies / medical</string>
+    <string name="child_notes_hint">Notes for the room helper</string>
+    <string name="authorised_collectors">Others who may collect</string>
+    <string name="collectors_helper">Comma separated. Blank means the registered parent only.</string>
+    <string name="collection_notes">Collection notes</string>
+    <string name="edit_family">Edit family</string>
+    <string name="collected_by">Collected by</string>
+    <string name="collected_by_helper">Who is taking them. Leave blank for the registered parent.</string>
+    <string name="not_on_collector_list">%1$s is not on the authorised list for this family</string>
+    <string name="authorised_list">May collect: %1$s</string>
+
+    <!-- Rooms admin -->
+    <string name="add_room">Add a room</string>
+    <string name="rename_room">Rename</string>
+    <string name="delete_room">Remove</string>
+    <string name="room_name">Room name</string>
+    <string name="room_added">%1$s added</string>
+    <string name="room_renamed">Renamed to %1$s · %2$d child(ren) moved</string>
+    <string name="room_deleted">%1$s removed · %2$d child(ren) returned to their age band</string>
+    <string name="room_long_press_hint">Long-press a room to rename or remove it</string>
+    <string name="delete_room_confirm">Remove %1$s? Children pinned to it go back to their age band.</string>
+
+    <!-- Promotions: children who have aged out of the room the register still lists them in. -->
+    <string name="promotions">Promotions</string>
+    <string name="promotions_none">Every child is in the room their age puts them in.</string>
+    <string name="promotions_pending">%1$d child(ren) have aged into a new room</string>
+    <string name="promotions_explain">Check-in and the register already use the new room, so nobody is hidden while this is outstanding. Applying it brings the stored register into line.</string>
+    <string name="apply_promotions">Move them all</string>
+    <string name="promotions_applied">%1$d child(ren) moved</string>
+    <string name="promotion_row">%1$s → %2$s</string>
+
+    <!-- Reporting -->
+    <string name="attendance_report">Report</string>
+    <string name="date_range">%1$s → %2$s</string>
+    <string name="pick_start_date">Start date</string>
+    <string name="pick_end_date">End date</string>
+    <string name="report_summary">%1$d check-in(s) · %2$d child(ren) · %3$d session(s)</string>
+    <string name="report_empty">No attendance in that range</string>
+    <string name="export_csv">Export CSV</string>
+    <string name="export_share_title">Attendance export</string>
+    <string name="export_failed">Could not build the export: %1$s</string>
+    <string name="last_7_days">7 days</string>
+    <string name="last_30_days">30 days</string>
+    <string name="last_90_days">90 days</string>
+    <string name="never_collected">Not collected — session ended</string>
+    <string name="still_inside">Still inside</string>
+
+    <!-- End of session -->
+    <string name="release_all_warning">%1$d child(ren) are still checked in. Returning every tag marks them as not collected — it is not the same as somebody taking them home.</string>
+
+    <!-- Debug-only demo data. Never runs on its own; see DemoDataSeeder. -->
+    <string name="demo_data">Demo data</string>
+    <string name="seed_demo">Seed demo families</string>
+    <string name="wipe_demo">Remove demo families</string>
+    <string name="seed_demo_confirm">Write 50 invented families into this database? Only ever do this on a test project.</string>
+    <string name="seeded_demo">Seeded %1$d demo children</string>
+    <string name="wiped_demo">Removed %1$d demo record(s)</string>
+
+    <!-- Access -->
+    <string name="access_revoked">This account is no longer on the kids desk roster.</string>
+    <string name="nfc_unavailable">This phone has no NFC, so it cannot scan tags. You can still look families up.</string>
+    <string name="room_long_press_family_hint">Tap to check in · long-press to edit the family</string>
+    <string name="allergy_flag">⚠ See notes</string>
 </resources>

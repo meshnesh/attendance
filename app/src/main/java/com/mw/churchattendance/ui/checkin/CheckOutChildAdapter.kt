@@ -30,8 +30,8 @@ class CheckOutChildAdapter(
 
         binding.tvChildName.text = row.child.name
         binding.tvWristband.text = row.wristbandId
-            ?.let { "${row.child.childClass} · wristband ·${it.takeLast(6)}" }
-            ?: row.child.childClass
+            ?.let { "${row.child.room} · wristband ·${it.takeLast(6)}" }
+            ?: row.child.room
 
         binding.cbLeaving.setOnCheckedChangeListener(null)
         binding.cbLeaving.isChecked = row.selected

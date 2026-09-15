@@ -47,6 +47,19 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/tvTitle" />
 
+        <!-- Long-press is invisible without being named. -->
+        <TextView
+            android:id="@+id/tvHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="#9CA3AF"
+            android:textSize="12sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/tvSubtitle"
+            tools:text="Long-press a room to rename or remove it" />
+
         <!-- Height is capped and constrained so a church with a dozen rooms scrolls the list
              instead of pushing the buttons off a short cover screen. -->
         <androidx.recyclerview.widget.RecyclerView
@@ -59,7 +72,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHeight_max="380dp"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tvSubtitle"
+            app:layout_constraintTop_toBottomOf="@+id/tvHint"
             tools:itemCount="4"
             tools:listitem="@layout/item_classroom" />
 

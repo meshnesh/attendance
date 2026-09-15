@@ -5,6 +5,7 @@ import android.text.SpannableString
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.core.os.bundleOf
 import androidx.databinding.DataBindingUtil
@@ -67,6 +68,31 @@ class FamilyCheckOutBottomSheetFragment : BaseBottomSheetDialogFragment() {
         binding.btnCheckout.setOnClickListener { confirm() }
 
         viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.parent.collect { parent ->
+                val collectors = parent?.authorisedCollectors.orEmpty()
+                binding.tvAuthorised.visibility =
+                    if (collectors.isEmpty()) View.GONE else View.VISIBLE
+                binding.tvAuthorised.text =
+                    getString(R.string.authorised_list, collectors.joinToString(", "))
+
+                val notes = parent?.collectionNotes.orEmpty()
+                binding.tvCollectionNotes.visibility =
+                    if (notes.isBlank()) View.GONE else View.VISIBLE
+                binding.tvCollectionNotes.text = notes
+
+                // Suggestions, not a closed list: typing a name nobody recorded has to stay
+                // possible, it just gets questioned below.
+                binding.etCollectedBy.setAdapter(
+                    ArrayAdapter(
+                        requireContext(),
+                        android.R.layout.simple_list_item_1,
+                        listOfNotNull(parent?.name) + collectors
+                    )
+                )
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.childrenInOtherRooms.collect { rooms ->
                 binding.tvOtherRooms.visibility = if (rooms.isEmpty()) View.GONE else View.VISIBLE
                 binding.tvOtherRooms.text =
@@ -112,15 +138,29 @@ class FamilyCheckOutBottomSheetFragment : BaseBottomSheetDialogFragment() {
         }
         val names = viewModel.selectedNames().joinToString(", ")
 
+        // Blank means the registered parent, which is the overwhelmingly common case and should
+        // not need typing at a door with a queue behind it.
+        val typed = binding.etCollectedBy.text?.toString()?.trim().orEmpty()
+        val collectedBy = typed.ifBlank { parent.name }
+
+        val warning = if (viewModel.isUnexpectedCollector(typed)) {
+            getString(R.string.not_on_collector_list, typed) + "\n\n"
+        } else {
+            ""
+        }
+
         showStyledMessageDialog(
             "Confirm",
-            SpannableString("Hand $names over to ${parent.name}? Their wristband goes back to the pool."),
+            SpannableString(
+                warning +
+                    "Hand $names over to $collectedBy? Their wristband goes back to the pool."
+            ),
             null,
             getString(R.string.yes_confirm),
             getString(R.string.no_cancel)
         ) {
             dialog?.dismiss()
-            viewModel.checkOut(parent.parentId, selected) { result ->
+            viewModel.checkOut(parent.parentId, selected, collectedBy) { result ->
                 when (result) {
                     is CheckOutResult.Success -> {
                         val handler = onCheckedOut
