@@ -79,7 +79,24 @@ class AttendanceReportTest {
             )
         )
 
-        assertEquals(2, report.neverCollected)
+        assertEquals("only the swept row", 1, report.neverCollected)
+    }
+
+    @Test
+    fun `a child still in the building is not reported as uncollected`() {
+        // Every row on a live register has no checkout time yet. Counting those as "not
+        // collected" made today's report accuse the desk of losing three children who were
+        // sitting in their rooms.
+        val report = AttendanceReport.of(
+            listOf(
+                row("Amani", checkOut = null, collectedBy = null),
+                row("Baraka", checkOut = null, collectedBy = null),
+                row("Neema", checkOut = 2_000L, bulk = true, collectedBy = null)
+            )
+        )
+
+        assertEquals(2, report.stillInside)
+        assertEquals(1, report.neverCollected)
     }
 
     @Test

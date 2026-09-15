@@ -67,7 +67,11 @@ class HomeViewModel @Inject constructor(
             // One-off per document, and safe to re-run: gives legacy children an explicit class
             // provenance before anything starts trusting the derived room. See
             // TagRepository.reconcileClassrooms.
+            // Logged either way. A migration that silently does nothing looks exactly like one
+            // that had nothing to do, and the first version of this shipped matching zero
+            // documents — so "ran, touched N" is worth a line in the log.
             runCatching { repository.reconcileClassrooms() }
+                .onSuccess { Log.i("SEED", "class reconcile: backfilled $it child(ren)") }
                 .onFailure { Log.w("SEED", "class reconcile skipped: ${it.message}") }
         }
     }

@@ -390,10 +390,10 @@ class TagRepository @Inject constructor(
      * model maps an absent field to "" for free.
      */
     suspend fun reconcileClassrooms(): Int {
-        val stale = children.get().await()
-            .toObjects(Child::class.java)
-            .filter { it.classSource.isBlank() }
-            .ifEmpty { return 0 }
+        val all = children.get().await().toObjects(Child::class.java)
+        val stale = all.filter { it.classSource.isBlank() }
+        Log.i(TAG, "class reconcile: ${stale.size} of ${all.size} child(ren) lack provenance")
+        if (stale.isEmpty()) return 0
 
         stale.chunked(BATCH_LIMIT).forEach { chunk ->
             val batch = db.batch()

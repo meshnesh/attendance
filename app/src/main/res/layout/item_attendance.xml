@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
         <variable
@@ -11,11 +12,10 @@
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginVertical="8dp"
+        android:layout_marginVertical="6dp"
         android:foreground="?attr/selectableItemBackground"
         app:cardCornerRadius="16dp"
-        app:cardElevation="3dp">
+        app:cardElevation="2dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -23,120 +23,138 @@
             android:background="@android:color/white"
             android:padding="16dp">
 
-            <!-- Avatar & Name Section -->
             <ImageView
                 android:id="@+id/imgAvatar"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@string/child_details"
                 android:src="@drawable/ic_avatar"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
+            <!-- Ends where "View Details" begins. It used to end at the parent, so the two were
+                 laid out on top of one another — legible only while the name happened to be
+                 short enough not to reach across, and unreadable the moment the card narrowed. -->
             <TextView
                 android:id="@+id/tvChildName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:layout_marginTop="@dimen/margin_padding_size_medium"
+                android:layout_marginEnd="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@{attendance.childName}"
                 android:textColor="@color/black"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                app:layout_constraintTop_toTopOf="@+id/imgAvatar"
+                app:layout_constraintEnd_toStartOf="@+id/tvViewDetails"
                 app:layout_constraintStart_toEndOf="@+id/imgAvatar"
-                app:layout_constraintEnd_toEndOf="parent" />
+                app:layout_constraintTop_toTopOf="@+id/imgAvatar"
+                tools:text="Purity Kamau" />
 
-            <!-- View Details -->
             <TextView
                 android:id="@+id/tvViewDetails"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="View Details"
+                android:text="@string/view_details"
                 android:textColor="@color/colorAccent"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:layout_marginStart="@dimen/margin_padding_size_xlarge"
-                app:layout_constraintTop_toTopOf="@+id/tvChildName"
+                app:layout_constraintBaseline_toBaselineOf="@+id/tvChildName"
                 app:layout_constraintEnd_toEndOf="parent" />
 
-            <!-- Parent, Class, Check-In Info -->
+            <!-- The detail rows line up under the name rather than being pushed in by a fixed
+                 40dp margin, which on a narrow card left almost no width to wrap into. -->
             <TextView
                 android:id="@+id/tvParentName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text='@{"Parent: " + attendance.parentName}'
-                android:layout_marginStart="@dimen/margin_padding_size_xxlarge"
                 android:textColor="#6B7280"
-                app:layout_constraintTop_toBottomOf="@+id/imgAvatar"
-                app:layout_constraintStart_toStartOf="parent"
+                android:textSize="13sp"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:layout_marginTop="@dimen/margin_padding_size_small" />
+                app:layout_constraintStart_toStartOf="@+id/tvChildName"
+                app:layout_constraintTop_toBottomOf="@+id/tvChildName"
+                tools:text="Parent: Paul Kamau" />
 
             <TextView
                 android:id="@+id/tvClass"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text='@{"Class: " + attendance.className}'
-                android:layout_marginStart="@dimen/margin_padding_size_xxlarge"
                 android:textColor="#6B7280"
-                app:layout_constraintTop_toBottomOf="@+id/tvParentName"
-                app:layout_constraintStart_toStartOf="parent"
+                android:textSize="13sp"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:layout_marginTop="@dimen/margin_padding_size_small" />
+                app:layout_constraintStart_toStartOf="@+id/tvChildName"
+                app:layout_constraintTop_toBottomOf="@+id/tvParentName"
+                tools:text="Class: Saints B" />
 
             <TextView
                 android:id="@+id/tvLastCheckIn"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                app:checkInTime="@{attendance.checkInTime}"
-                android:layout_marginStart="@dimen/margin_padding_size_xxlarge"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textColor="#6B7280"
-                app:layout_constraintTop_toBottomOf="@+id/tvClass"
-                app:layout_constraintStart_toStartOf="parent"
+                android:textSize="13sp"
+                app:checkInTime="@{attendance.checkInTime}"
                 app:layout_constraintEnd_toEndOf="parent"
-                android:layout_marginTop="@dimen/margin_padding_size_small" />
+                app:layout_constraintStart_toStartOf="@+id/tvChildName"
+                app:layout_constraintTop_toBottomOf="@+id/tvClass"
+                tools:text="In: 15 Sep 2026, 18:09" />
 
-            <!-- Dotted Line Divider -->
+            <!-- Barrier, not a fixed anchor: the avatar is taller than one line of text, so on a
+                 record with a short name the divider would otherwise be drawn through it. -->
+            <androidx.constraintlayout.widget.Barrier
+                android:id="@+id/detailsBottom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:barrierDirection="bottom"
+                app:constraint_referenced_ids="imgAvatar,tvLastCheckIn" />
+
             <View
                 android:id="@+id/dottedLine"
                 android:layout_width="0dp"
                 android:layout_height="1dp"
+                android:layout_marginTop="12dp"
                 android:background="#E5E7EB"
-                android:layout_marginTop="@dimen/margin_padding_size_medium"
-                app:layout_constraintTop_toBottomOf="@+id/tvLastCheckIn"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent" />
-
-            <!-- Attendance Status Row -->
-            <LinearLayout
-                android:id="@+id/buttonRow"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_padding_size_medium"
-                android:gravity="end"
-                android:orientation="horizontal"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/dottedLine">
+                app:layout_constraintTop_toBottomOf="@+id/detailsBottom" />
 
-                <TextView
-                    android:id="@+id/tvTags"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textSize="12sp"
-                    app:tagsUsed="@{attendance}"
-                    android:textColor="@color/colorPantone9C" />
+            <TextView
+                android:id="@+id/tvTags"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="12dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/colorPantone9C"
+                android:textSize="12sp"
+                app:layout_constraintEnd_toStartOf="@+id/tvAttendanceStatus"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/dottedLine"
+                app:tagsUsed="@{attendance}"
+                tools:text="band ·690C0C · fob ·523525" />
 
-                <TextView
-                    android:id="@+id/tvAttendanceStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/margin_padding_size_medium"
-                    android:textStyle="bold"
-                    android:textSize="13sp"
-                    app:attendanceStatus="@{attendance}" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/tvAttendanceStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:attendanceStatus="@{attendance}"
+                app:layout_constraintBaseline_toBaselineOf="@+id/tvTags"
+                app:layout_constraintEnd_toEndOf="parent"
+                tools:text="Here today" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>

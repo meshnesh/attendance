@@ -220,4 +220,6 @@
     <string name="nfc_unavailable">This phone has no NFC, so it cannot scan tags. You can still look families up.</string>
     <string name="room_long_press_family_hint">Tap to check in · long-press to edit the family</string>
     <string name="allergy_flag">⚠ See notes</string>
+    <string name="view_details">View Details</string>
+    <string name="todays_register_room">Today · %1$s</string>
 </resources>

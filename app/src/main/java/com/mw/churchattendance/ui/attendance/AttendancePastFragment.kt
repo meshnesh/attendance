@@ -106,13 +106,19 @@ class AttendancePastFragment : BaseFragment(), RecyclerViewClickListener {
 
         // The bulk-closed count is called out rather than folded into the totals: those children
         // were never handed to anybody, and a report that presents them as collected is the one
-        // way this screen could actively mislead.
-        val lines = report.byRoom.map { tally ->
-            "${tally.room} · ${tally.checkIns} check-ins · ${tally.children} children"
-        } + if (report.neverCollected > 0) {
-            listOf(getString(R.string.never_collected) + " · ${report.neverCollected}")
-        } else {
-            emptyList()
+        // way this screen could actively mislead. Children still in the building are counted
+        // separately — saying "not collected" about a child who is simply still in their room
+        // would be an accusation the data does not support.
+        val lines = buildList {
+            report.byRoom.forEach {
+                add("${it.room} · ${it.checkIns} check-ins · ${it.children} children")
+            }
+            if (report.stillInside > 0) {
+                add(getString(R.string.still_inside) + " · ${report.stillInside}")
+            }
+            if (report.neverCollected > 0) {
+                add(getString(R.string.never_collected) + " · ${report.neverCollected}")
+            }
         }
         binding.tvBreakdown.text = lines.joinToString("\n")
     }

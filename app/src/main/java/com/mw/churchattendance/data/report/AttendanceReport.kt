@@ -17,7 +17,10 @@ data class AttendanceReport(
     val distinctChildren: Int = 0,
     val sessions: Int = 0,
     val byRoom: List<RoomTally> = emptyList(),
-    val neverCollected: Int = 0
+    /** Rows the end-of-session sweep closed: nobody came for these children. */
+    val neverCollected: Int = 0,
+    /** Rows still open — the child is inside right now. Not a failure, just not finished. */
+    val stillInside: Int = 0
 ) {
     data class RoomTally(val room: String, val checkIns: Int, val children: Int)
 
@@ -34,10 +37,12 @@ data class AttendanceReport(
                         RoomTally(room, forRoom.size, forRoom.distinctBy { it.childId }.size)
                     }
                     .sortedByDescending { it.checkIns },
-                // A row closed by the end-of-session sweep was never handed to anybody. Counting
-                // it as a collection is the one reading of this data that could mislead a
-                // safeguarding review, so it gets its own number.
-                neverCollected = rows.count { it.closedInBulk || it.checkOutTime == null }
+                // Two different things, and folding them together reads as an accusation. A
+                // row closed by the sweep means nobody came for that child — worth flagging. A
+                // row with no checkout time on today's register just means they are still in
+                // the building, which is the normal state for most of a service.
+                neverCollected = rows.count { it.closedInBulk },
+                stillInside = rows.count { !it.closedInBulk && it.checkOutTime == null }
             )
         }
     }
