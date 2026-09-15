@@ -21,7 +21,7 @@
     <string name="_01_jan_2025">01 Jan 2025</string>
     <string name="yes">Yes</string>
     <string name="close">Close</string>
-    <string name="ok">OK\n</string>
+    <string name="ok">OK</string>
     <string name="dialog_success">Success</string>
     <string name="attendance_list">Attendance List</string>
     <string name="bible_verse">Proverbs 22:6\nTrain up a child in the way he should go; even when he is old he will not depart from it.</string>
@@ -35,7 +35,7 @@
     <string name="cancel">Cancel</string>
     <string name="no_cancel">No, Cancel</string>
     <string name="yes_confirm">Yes, Confirm</string>
-    <string name="present">Present\n</string>
+    <string name="present">Present</string>
 
     <!-- Pooled tags: hardware is loaned for a session, never owned by a family -->
     <string name="find_family">Find Family</string>
