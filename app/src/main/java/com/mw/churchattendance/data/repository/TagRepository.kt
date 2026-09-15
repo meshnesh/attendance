@@ -380,10 +380,19 @@ class TagRepository @Inject constructor(
      *
      * Idempotent, and therefore safe on every launch: it only ever touches documents whose
      * provenance is still blank, and after one pass none are.
+     *
+     * Filtered in memory rather than with `whereEqualTo(classSource, "")`, which looks
+     * equivalent and is not: a Firestore equality filter only matches documents that *contain*
+     * the field, and a document written before the field existed does not contain it. The query
+     * form therefore matched nothing at all, and the one set of documents this migration exists
+     * for — the legacy ones — were precisely the ones it skipped. Reading the collection is what
+     * every other screen here does anyway (see SCHEMA.md, *Search is client-side*), and the
+     * model maps an absent field to "" for free.
      */
     suspend fun reconcileClassrooms(): Int {
-        val stale = children.whereEqualTo(ChildFields.CLASS_SOURCE, "").get().await()
+        val stale = children.get().await()
             .toObjects(Child::class.java)
+            .filter { it.classSource.isBlank() }
             .ifEmpty { return 0 }
 
         stale.chunked(BATCH_LIMIT).forEach { chunk ->

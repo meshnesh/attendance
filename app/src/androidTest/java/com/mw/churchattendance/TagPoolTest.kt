@@ -1,10 +1,7 @@
 package com.mw.churchattendance
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.firebase.FirebaseApp
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.firestore.MemoryCacheSettings
 import com.mw.churchattendance.data.auth.AuthRepository
 import com.mw.churchattendance.data.model.CheckInResult
 import com.mw.churchattendance.data.model.CheckInSlot
@@ -19,7 +16,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,8 +33,8 @@ import org.junit.runner.RunWith
  *   firebase emulators:start --only firestore
  *   ./gradlew :app:connectedDebugAndroidTest
  *
- * 10.0.2.2 is the host as seen from an emulator. On a physical device set EMULATOR_HOST to the
- * machine's LAN address.
+ * The emulator connection is shared — see [FirestoreEmulator], which also explains the
+ * `adb reverse` needed to reach it from a physical device.
  */
 @RunWith(AndroidJUnit4::class)
 class TagPoolTest {
@@ -48,37 +44,15 @@ class TagPoolTest {
     private val fob = "04A1B2C3D4E5F6"
     private val band = "04FFEEDDCCBBAA"
 
-    companion object {
-        private const val EMULATOR_HOST = "127.0.0.1"
-        private const val EMULATOR_PORT = 8080
-
-        @JvmStatic
-        @BeforeClass
-        fun pointAtEmulator() {
-            val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-            FirebaseApp.initializeApp(context)
-            FirebaseFirestore.getInstance().apply {
-                useEmulator(EMULATOR_HOST, EMULATOR_PORT)
-                // Memory-only, so no test can inherit a cache another one left behind. The app
-                // itself does the opposite — see FirebaseModule, which pins an unlimited
-                // persistent cache precisely so a room with no signal keeps working.
-                firestoreSettings = FirebaseFirestoreSettings.Builder()
-                    .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
-                    .build()
-            }
-        }
-    }
-
     @Before
     fun setUp() = runBlocking {
-        val firestore = FirebaseFirestore.getInstance()
-        // Each test starts from an empty congregation.
-        listOf("parents", "children", "tags", "tagAssignments", "attendance").forEach { name ->
-            firestore.collection(name).get().await().documents.forEach { it.reference.delete().await() }
-        }
-        repo = TagRepository(firestore, AuthRepository(
-            androidx.test.core.app.ApplicationProvider.getApplicationContext(), null, firestore
-        ))
+        // Shared, and pointed at the emulator exactly once per process — see FirestoreEmulator.
+        val firestore = FirestoreEmulator.connect()
+        FirestoreEmulator.clear(firestore)
+        repo = TagRepository(
+            firestore,
+            AuthRepository(ApplicationProvider.getApplicationContext(), null, firestore)
+        )
     }
 
     /**

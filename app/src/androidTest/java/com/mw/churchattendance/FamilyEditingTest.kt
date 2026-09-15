@@ -2,10 +2,8 @@ package com.mw.churchattendance
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.google.firebase.FirebaseApp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreSettings
-import com.google.firebase.firestore.MemoryCacheSettings
 import com.mw.churchattendance.data.auth.AuthRepository
 import com.mw.churchattendance.data.model.CheckInSlot
 import com.mw.churchattendance.data.model.CheckOutResult
@@ -22,7 +20,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Calendar
@@ -36,8 +33,7 @@ import java.util.Calendar
  * moved with their age; and an end-of-session sweep closed attendance rows that looked
  * identical to a real collection.
  *
- *   firebase emulators:start --only firestore
- *   ./gradlew :app:connectedDebugAndroidTest
+ * See [FirestoreEmulator] for how to stand the emulator up and reach it from a device.
  */
 @RunWith(AndroidJUnit4::class)
 class FamilyEditingTest {
@@ -45,31 +41,10 @@ class FamilyEditingTest {
     private lateinit var repo: TagRepository
     private lateinit var firestore: FirebaseFirestore
 
-    companion object {
-        private const val EMULATOR_HOST = "127.0.0.1"
-        private const val EMULATOR_PORT = 8080
-
-        @JvmStatic
-        @BeforeClass
-        fun pointAtEmulator() {
-            val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-            FirebaseApp.initializeApp(context)
-            FirebaseFirestore.getInstance().apply {
-                useEmulator(EMULATOR_HOST, EMULATOR_PORT)
-                firestoreSettings = FirebaseFirestoreSettings.Builder()
-                    .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())
-                    .build()
-            }
-        }
-    }
-
     @Before
     fun setUp() = runBlocking {
-        firestore = FirebaseFirestore.getInstance()
-        listOf("parents", "children", "tags", "tagAssignments", "attendance").forEach { name ->
-            firestore.collection(name).get().await().documents
-                .forEach { it.reference.delete().await() }
-        }
+        firestore = FirestoreEmulator.connect()
+        FirestoreEmulator.clear(firestore)
         repo = TagRepository(
             firestore,
             AuthRepository(ApplicationProvider.getApplicationContext(), null, firestore)
@@ -243,14 +218,24 @@ class FamilyEditingTest {
         val parentId = family(children = listOf(Child(name = "Upendo", dob = dobForAge(6))))
         val child = repo.getChildrenOfParent(parentId).first()
 
-        // Forge a pre-classSource document: a room somebody typed, and no provenance recorded.
+        // Forge a genuinely pre-classSource document. The field is *deleted*, not set to "" —
+        // that distinction is the whole bug this test failed to catch the first time: a
+        // Firestore equality filter only matches documents that contain the field, so a
+        // reconcile written as whereEqualTo(classSource, "") matched every document except the
+        // legacy ones it existed to migrate.
         firestore.collection("children").document(child.childId).update(
             mapOf(
                 ChildFields.CHILD_CLASS to "Disciples",
                 ChildFields.CLASS_OVERRIDE to null,
-                ChildFields.CLASS_SOURCE to ""
+                ChildFields.CLASS_SOURCE to FieldValue.delete()
             )
         ).await()
+
+        assertFalse(
+            "fixture must not carry the field at all",
+            firestore.collection("children").document(child.childId).get().await()
+                .contains(ChildFields.CLASS_SOURCE)
+        )
 
         assertEquals(1, settled { repo.reconcileClassrooms() })
 
@@ -272,7 +257,7 @@ class FamilyEditingTest {
             mapOf(
                 ChildFields.CHILD_CLASS to AgeBanding.classForDob(child.dob),
                 ChildFields.CLASS_OVERRIDE to null,
-                ChildFields.CLASS_SOURCE to ""
+                ChildFields.CLASS_SOURCE to FieldValue.delete()
             )
         ).await()
 
