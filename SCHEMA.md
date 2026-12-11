@@ -3,12 +3,13 @@
 Firestore has no tables and no DDL. A collection exists only while it holds a document, so this
 file plus `data/remote/model/*.kt` and `FirestoreSchema.kt` are the schema.
 
-Seven top-level collections, flat rather than nested. Subcollections were considered and rejected:
+Eight top-level collections, flat rather than nested (`settings` belongs to the web dashboard). Subcollections were considered and rejected:
 the family-lookup screen queries children across all families, which is awkward under
 `parents/{id}/children` and needs collection-group indexes for no benefit at this scale.
 
 ```
-staff/{uid}                     who may use the app
+staff/{uid}                     who may use the app; role + assignedClassrooms for the dashboard
+settings/snacks                 web dashboard configuration (admin-written)
 classrooms/{name}               the rooms; doc id IS the room name
 parents/{parentId}              guardians
 children/{childId}              ── parentId ──▶ parents
@@ -195,6 +196,25 @@ it can name the database, and against that form `--only firestore:rules` prints 
 complete!" while releasing nothing at all — no "released rules" line, no error, and the old
 rules still live. That silent no-op is how a `classrooms` listener ended up denied on a device
 running code that had every right to it.
+
+## Web dashboard additions
+
+The admin dashboard (separate Next.js repo, same Firebase project) adds two things and changes
+nothing the handset reads:
+
+- **`staff.role`** (`"admin"` | `"teacher"`) and **`staff.assignedClassrooms`** (room names).
+  A staff document with no `role` counts as **admin** — every account that predates roles was
+  made by hand by the people running the church, and reading the gap as "teacher" would have
+  locked them out. `isAdmin()` in the rules encodes this. Nobody, admin included, may change
+  the role on their own document. Teachers are created by the dashboard's `createTeacher`
+  Cloud Function, which writes `{ name, role: "teacher", assignedClassrooms }`. A teacher's
+  room scoping narrows the dashboard's view only: `isStaff()` is unchanged, so a teacher
+  account has the same Firestore access as any other staff account, handset included.
+- **`settings/snacks`** — `{ unitsPerChild: number, updatedAt: epochMillis, updatedByUid }`.
+  Readable by staff, written by admins, shape enforced by the rules.
+
+Renaming a room does not rewrite `assignedClassrooms`; the dashboard flags assignments to a
+room that no longer exists so an admin can fix them.
 
 ## Bootstrapping
 

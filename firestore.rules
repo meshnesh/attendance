@@ -5,7 +5,7 @@ rules_version = '2';
 // Two rules govern everything here:
 //   1. Nothing is readable or writable by an unauthenticated caller. Ever.
 //   2. Being signed in is not enough. The caller must also have a document in /staff,
-//      which only the Firebase console (or an admin SDK) can create. That way a stranger
+//      which only an admin (or the console / an admin SDK) can create. That way a stranger
 //      who signs themselves up gets an account with access to nothing.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,11 +15,52 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
     }
 
-    // Roster of people allowed to run the desk. Readable so the app can verify itself
-    // on sign-in; never writable from a client.
+    // A staff document with no `role` counts as admin. Every account that existed before
+    // roles did was created by hand in the console by the people running the church, and
+    // reading the absence as "teacher" would have locked all of them out of the dashboard.
+    function isAdmin() {
+      return isStaff()
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid))
+             .data.get('role', 'admin') == 'admin';
+    }
+
+    // A role is written explicitly from the dashboard, so new documents never fall back on
+    // the legacy "missing means admin" reading.
+    function isValidStaff(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.role in ['admin', 'teacher']
+        && data.assignedClassrooms is list && data.assignedClassrooms.size() <= 50;
+    }
+
+    // Roster of people allowed to run the desk. Self-read is how both apps verify a sign-in;
+    // admins also read the whole roster to manage teachers. Only admins write it, and nobody
+    // may change the role on their own document — not even an admin — so a single
+    // compromised or mistaken account cannot promote or demote itself.
     match /staff/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create: if isAdmin()
+        && request.auth.uid != uid
+        && isValidStaff(request.resource.data);
+      allow update: if isAdmin()
+        && isValidStaff(request.resource.data)
+        && (request.auth.uid != uid
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+      allow delete: if false;
+    }
+
+    // Dashboard configuration. Readable by any staff member (teachers see the snack plan for
+    // their rooms); only admins change it. Each document is named and shaped explicitly so
+    // this cannot become a general-purpose place to write anything.
+    match /settings/snacks {
+      allow read: if isStaff();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['unitsPerChild', 'updatedAt', 'updatedByUid'])
+        && request.resource.data.unitsPerChild is number
+        && request.resource.data.unitsPerChild >= 0
+        && request.resource.data.unitsPerChild <= 1000
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedByUid == request.auth.uid;
+      allow delete: if false;
     }
 
     match /parents/{parentId} {
